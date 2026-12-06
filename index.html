@@ -82,6 +82,9 @@
 
   .viz { background: #080d1b; border: 1px solid #1d2b4f; border-radius: 10px; padding: 6px; overflow-x: auto; }
   .viz-wrap { position: relative; }
+  /* pinch-zoom belongs to the diagram only: the browser's own page zoom is off, and the diagram handles two-finger pinches itself */
+  html { touch-action: pan-x pan-y; }
+  .viz { touch-action: pan-x pan-y; }
   svg { width: 100%; height: auto; display: block; user-select: none; }
   @media (max-width: 700px) { svg { min-width: 760px; } }
   @media (pointer: coarse) and (max-width: 950px) { svg { min-width: 1060px; } }
@@ -220,7 +223,7 @@
         <div class="viz-fade" aria-hidden="true">›</div>
         <button class="ctrl sm zoom-btn" id="btn-zoom" type="button">⤢ Whole diagram</button>
       </div>
-      <div class="swipe-hint" id="swipe-hint">↔ Swipe the diagram to pan it, or turn your phone sideways to see it all. Swipe the text cards to change step.</div>
+      <div class="swipe-hint" id="swipe-hint">↔ Swipe the diagram to pan it and pinch to zoom, or turn your phone sideways to see it all. Swipe the text cards to change step.</div>
     </div>
 
     <div class="ins-box gpt-box"><span class="ins-lbl" style="color:var(--purple)">📄 In the 2017 paper:</span><span id="gpt-txt"></span></div>
@@ -1502,7 +1505,7 @@ $("btn-prev").addEventListener("click", () => setMod(S.mod - 1));
 $("side-prev").addEventListener("click", () => setMod(S.mod - 1));
 $("side-next").addEventListener("click", () => nextMod(false));
 $("btn-next").addEventListener("click", () => nextMod(false));
-$("btn-zoom").addEventListener("click", () => { const w = $("viz-wrap"), fit = !w.classList.contains("fitted"); w.classList.toggle("fitted", fit); $("btn-zoom").textContent = fit ? "🔍 Zoom in" : "⤢ Whole diagram"; $("viz").scrollLeft = 0; updateViz(); focusViz(); });
+$("btn-zoom").addEventListener("click", () => { const w = $("viz-wrap"), fit = !w.classList.contains("fitted"); w.classList.toggle("fitted", fit); $("svg").style.width = $("svg").style.minWidth = ""; $("btn-zoom").textContent = fit ? "🔍 Zoom in" : "⤢ Whole diagram"; $("viz").scrollLeft = 0; updateViz(); focusViz(); });
 $("btn-prev2").addEventListener("click", () => setMod(S.mod - 1, true));
 $("btn-next2").addEventListener("click", () => nextMod(true));
 $("viz").addEventListener("scroll", updateViz, { passive: true });
@@ -1518,6 +1521,28 @@ const hitAt = e => {
 };
 $("svg").addEventListener("click", e => { const hit = hitAt(e); if (hit) setMod(hit.mod); });
 $("svg").addEventListener("pointermove", e => { $("svg").style.cursor = hitAt(e) ? "pointer" : ""; });
+// touch: two-finger pinch zooms the diagram only (scrolling layout; the one-window laptop layout already fits it)
+{
+  const v = $("viz"), svg = $("svg"); let d0 = 0, w0 = 0, fx = 0;
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const midX = t => (t[0].clientX + t[1].clientX) / 2 - v.getBoundingClientRect().left;
+  v.addEventListener("touchstart", e => {
+    if (e.touches.length !== 2 || getComputedStyle(v).overflowX === "hidden") { d0 = 0; return; }
+    d0 = dist(e.touches); w0 = svg.getBoundingClientRect().width; fx = (midX(e.touches) + v.scrollLeft) / w0;
+  }, { passive: true });
+  v.addEventListener("touchmove", e => {
+    if (!d0 || e.touches.length !== 2) return;
+    e.preventDefault();
+    const w = Math.max(v.clientWidth - 12, Math.min(2600, w0 * dist(e.touches) / d0));
+    $("viz-wrap").classList.remove("fitted"); $("btn-zoom").textContent = "⤢ Whole diagram";
+    svg.style.minWidth = "0"; svg.style.width = w + "px";
+    v.scrollLeft = fx * w - midX(e.touches);
+    updateViz();
+  }, { passive: false });
+  v.addEventListener("touchend", () => { d0 = 0; }, { passive: true });
+  // iOS Safari: stop its own page pinch everywhere
+  ["gesturestart", "gesturechange"].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+}
 // touch: a sideways swipe on the text cards or the title changes step. Not on the diagram (that pans) or the controls.
 {
   let sx = 0, sy = 0, st0 = 0, ok = false;
