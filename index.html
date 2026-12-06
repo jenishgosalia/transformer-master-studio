@@ -69,6 +69,13 @@
   .stage-title { font-size: 0.95rem; font-weight: 700; }
   .stage-kicker { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-right: 8px; }
   .sub-ctrls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+  .stage-bar.two-row { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px; }
+  .stage-bar.two-row .sub-ctrls { justify-content: flex-start; gap: 5px 22px; }
+  .grp { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .grp-lbl { font-weight: 700; color: var(--muted); margin-right: 2px; }
+  .g-tok { min-width: 0; }
+  button.ctrl.past { background: #1d3a6e; border-color: #4a78c8; }
+  button.ctrl.future { background: transparent; border-style: dashed; color: #7384ad; }
   .sub-ctrls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .sub-ctrls input { accent-color: var(--teal); cursor: pointer; }
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--teal); }
@@ -132,6 +139,7 @@
     .tab b { display: inline; }
     .main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     .why-box, .gpt-box { flex: 0 0 auto; margin: 0 0 6px; min-height: calc(2.7em + 14px); }
+    .why-box { min-height: calc(4.05em + 14px); }   /* room for 3 lines, so the controls under it never move between steps */
     .gpt-box { margin: 6px 0 0; }
     .stage-card { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; padding: 8px 10px; }
     .stage-bar { flex: 0 0 auto; margin-bottom: 6px; }
@@ -190,7 +198,7 @@
     <div class="ins-box why-box"><span class="ins-lbl" style="color:var(--teal)">💡 Why this exists:</span><span id="why-txt"></span></div>
 
     <div class="card stage-card">
-      <div class="stage-bar">
+      <div class="stage-bar" id="stage-bar">
         <div aria-live="polite"><span class="stage-kicker" id="kicker"></span><span class="stage-title" id="mtitle"></span></div>
         <div class="sub-ctrls" id="subbar"></div>
       </div>
@@ -445,15 +453,18 @@ function along(pts, k) {
 
 const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
 // numeric grid. o: cw, ch, col, label, sub, on, hi (row to outline), fmt, fs, cell(r,c,v) -> {fill, op, text, tcol}
+// o.rows / o.colsN: how many rows / columns exist yet (tokens after the chosen one have not been produced, so stay empty)
 function grid(p, x, y, mat, o) {
   const cols = mat[0].length, cw = o.cw || 38, ch = o.ch || 22, w = cols * cw, h = mat.length * ch;
   if (o.on && o.glow) R(p, x - 6, y - 6, w + 12, h + 12, { rx: 8, stroke: o.col, sw: 3, op: (0.25 + 0.3 * Math.sin(S.t * 6)).toFixed(2) });
   R(p, x - 3, y - 3, w + 6, h + 6, { rx: 6, fill: "#0b1226", stroke: o.on ? o.col : "#2a3b69", sw: o.on ? 1.8 : 1.2, dash: o.on ? undefined : "4 3" });
-  const shown = o.reveal === undefined ? Infinity : o.reveal * mat.length * cols;
+  const nR = o.rows === undefined ? mat.length : o.rows, nC = o.colsN === undefined ? cols : o.colsN;
+  const shown = o.reveal === undefined ? Infinity : o.reveal * nR * cols;
   if (o.label) T(p, o.label, x + w / 2, y - (o.sub ? 20 : 9), { fill: o.on ? o.col : C.dim, size: 10.8, bold: true, anchor: "middle" });
   if (o.sub) T(p, o.sub, x + w / 2, y - 8, { fill: C.dim, size: 8.8, anchor: "middle" });
   if (!o.on) return;
   mat.forEach((row, r) => row.forEach((v, c) => {
+    if (r >= nR || c >= nC) { R(p, x + c * cw + 3, y + r * ch + 3, cw - 6, ch - 6, { rx: 3, stroke: "#1e2a4d", sw: 1, dash: "2 3" }); return; }
     if (r * cols + c >= shown) return;
     const cell = o.cell ? o.cell(r, c, v) : null;
     if (cell && cell.fill) R(p, x + c * cw + 1, y + r * ch + 1, cw - 2, ch - 2, { rx: 3, fill: cell.fill, op: cell.op });
@@ -775,8 +786,8 @@ function drawAttention(svg) {
   T(svg, "One attention head, built stage by stage. Amber outline = the row you are following", 490, 19, { size: 13, bold: true, anchor: "middle" });
   T(svg, BUILD_CAP[st], 490, 42, { fill: C.amber, size: 11.6, bold: true, anchor: "middle", max: 940 });
 
-  TOK.forEach((w, i) => T(svg, w, 56, y0 + i * 22 + 15, { fill: i === r ? C.amber : C.muted, size: 10.2, bold: i === r, anchor: "end" }));
-  grid(svg, 64, y0, M.L1, { col: XC, label: "LayerNorm(X)", sub: "4 tokens × 4 numbers", on: true, hi: r, reveal: rv(0, 1.4), glow: now(0) });
+  TOK.forEach((w, i) => T(svg, w, 56, y0 + i * 22 + 15, { fill: i === r ? C.amber : i > r ? "#3d4b70" : C.muted, size: 10.2, bold: i === r, anchor: "end" }));
+  grid(svg, 64, y0, M.L1, { col: XC, label: "LayerNorm(X)", sub: "4 tokens × 4 numbers", on: true, hi: r, rows: r + 1, reveal: rv(0, 1.4), glow: now(0) });
   // weight blocks on a bus under Q, K, V
   const on1 = st >= 1, bus = 222;
   Path(svg, `M 140 ${y0 + 91} L 140 ${bus} L 818 ${bus}`, on1 ? XC : C.line, on1 ? 1.8 : 1.2);
@@ -785,31 +796,31 @@ function drawAttention(svg) {
     block(svg, x + 6, bus - 13, 64, 26, col, name, on1);
     if (st === 1) { const pt = along([[140, y0 + 91], [140, bus], [x + 38, bus], [x + 38, y0 + 91]], (e * 0.55) % 1); Dot(svg, pt[0], pt[1], 4.5, col); }
   });
-  grid(svg, 236, y0, A.Q, { col: QC, label: "Q", sub: "asks", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
-  grid(svg, 326, y0, A.K, { col: KC, label: "K", sub: "holds", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
+  grid(svg, 236, y0, A.Q, { col: QC, label: "Q", sub: "asks", on: on1, hi: r, rows: r + 1, reveal: rv(1, 1.2, 0.9), glow: now(1) });
+  grid(svg, 326, y0, A.K, { col: KC, label: "K", sub: "holds", on: on1, hi: r, rows: r + 1, reveal: rv(1, 1.2, 0.9), glow: now(1) });
   T(svg, "×", 415, y0 + 49, { fill: st >= 2 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
   const kScale = rv(4, 1.4);                                  // stage 5: the numbers shrink in place
   const scoreMat = st >= 4 ? A.raw.map((row, i) => row.map((v, j) => lerp(v, A.scaled[i][j], kScale))) : A.raw;
   const kScore = rv(2, 3.2), kMask = rv(3, 1.8);
   const MASKED = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
   const masked = (i, j) => j > i && (st > 3 || (st === 3 && kMask * 6 > MASKED.findIndex(p => p[0] === i && p[1] === j)));
-  grid(svg, 428, y0, scoreMat, { col: SC, on: st >= 2, hi: r, reveal: kScore, glow: now(2) || now(3) || now(4),
+  grid(svg, 428, y0, scoreMat, { col: SC, on: st >= 2, hi: r, rows: r + 1, colsN: r + 1, reveal: kScore, glow: now(2) || now(3) || now(4),
     label: st >= 4 ? "scores ÷ √2" : "Q × Kᵀ scores", sub: "row asks · column is looked at",
     cell: (i, j) => masked(i, j) ? { fill: "#000000", text: "−∞", tcol: C.rose } : null });
   if (st === 2 && kScore < 1) {                               // show which Q row meets which K row for the cell being filled
-    const n = Math.min(15, Math.floor(kScore * 16)), qi = Math.floor(n / 4), kj = n % 4;
+    const n = Math.min((r + 1) * 4 - 1, Math.floor(kScore * (r + 1) * 4)), qi = Math.floor(n / 4), kj = Math.min(r, n % 4);
     R(svg, 233, y0 + qi * 22 - 1, 82, 24, { rx: 4, stroke: "#ffffff", sw: 2 });
     R(svg, 323, y0 + kj * 22 - 1, 82, 24, { rx: 4, stroke: "#ffffff", sw: 2 });
     R(svg, 428 + kj * 38, y0 + qi * 22, 38, 22, { rx: 3, stroke: "#ffffff", sw: 2 });
   }
   T(svg, "➔", 591, y0 + 49, { fill: st >= 5 ? C.text : C.dim, size: 12, anchor: "middle" });
-  grid(svg, 602, y0, A.W, { col: C.teal, label: "attention weights", sub: "each row sums to 100%", on: st >= 5, hi: r, reveal: rv(5, 2), glow: now(5),
+  grid(svg, 602, y0, A.W, { col: C.teal, label: "attention weights", sub: "each row sums to 100%", on: st >= 5, hi: r, rows: r + 1, colsN: r + 1, reveal: rv(5, 2), glow: now(5),
     fmt: v => `${Math.round(v * 100)}%`,
     cell: (i, j, v) => j > i ? { fill: "#000000", text: "" } : { fill: C.teal, op: (0.08 + 0.8 * v).toFixed(2), tcol: v > 0.5 ? "#06131a" : C.text } });
   T(svg, "×", 767, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
-  grid(svg, 780, y0, A.V, { col: VC, label: "V", sub: "hands over", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
+  grid(svg, 780, y0, A.V, { col: VC, label: "V", sub: "hands over", on: on1, hi: r, rows: r + 1, reveal: rv(1, 1.2, 0.9), glow: now(1) });
   T(svg, "=", 867, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
-  grid(svg, 878, y0, A.out, { col: OC, label: "output", sub: "per token", on: st >= 6, hi: r, reveal: rv(6, 1.4, 0.8), glow: now(6) });
+  grid(svg, 878, y0, A.out, { col: OC, label: "output", sub: "per token", on: st >= 6, hi: r, rows: r + 1, reveal: rv(6, 1.4, 0.8), glow: now(6) });
   if (st === 6) { const k = (e * 0.7) % 1; Dot(svg, lerp(678, 916, k), y0 + r * 22 + 11, 4.5, C.teal); Dot(svg, lerp(818, 916, k), y0 + r * 22 + 11, 4, VC); }
   T(svg, "X feeds all three weight matrices", 470, bus - 5, { fill: on1 ? XC : C.dim, size: 9.4 });
 
@@ -821,27 +832,27 @@ function drawAttention(svg) {
   if (st < 2) lines.push("Its 4 numbers have just been", st === 0 ? "rescaled to average 0, spread 1." : "turned into a 2-number Q, K and V.", "", "Nothing has been compared yet.");
   else if (st < 5) {
     lines.push("Its Q against every token's K:");
-    TOK.forEach((w, j) => lines.push(`   ${w}:  ${(st >= 3 && j > r) ? "hidden (−∞)" : fmt(scoreMat[r][j])}`));
-    if (st >= 3) lines.push(r < 3 ? `It may not see the ${3 - r} token${r === 2 ? "" : "s"} after it.` : "It is last, so it sees everything.");
+    TOK.slice(0, r + 1).forEach((w, j) => lines.push(`   ${w}:  ${fmt(scoreMat[r][j])}`));
+    if (st >= 3) lines.push(r === 0 ? "First token: nothing earlier to look at." : "It can use every token up to itself.");
   } else {
     lines.push("Its attention budget:");
-    TOK.forEach((w, j) => lines.push(j > r ? `   ${w}:  hidden` : `   ${w}:  ${pct(A.W[r][j], 0)}`));
+    TOK.slice(0, r + 1).forEach((w, j) => lines.push(`   ${w}:  ${pct(A.W[r][j], 0)}`));
     const top = A.W[r].indexOf(Math.max(...A.W[r]));
     lines.push(r === 0 ? "Only itself to look at." : `Mostly “${TOK[top]}” — this head looks for the subject.`);
   }
   lines.forEach((ln, i) => T(svg, ln, 34, 292 + i * 15.5, { fill: i === lines.length - 1 && st >= 3 ? C.green : "#d5e0fa", size: 10.2, bold: i === lines.length - 1 && st >= 3, max: 262 }));
-  T(svg, "W_Q, W_K: from a small fitting run, not typed by hand.", 34, 409, { fill: C.dim, size: 8.8, max: 262 });
+  T(svg, r < 3 ? `Text so far ends at “${TOK[r]}”: later rows do not exist yet.` : "W_Q, W_K: from a small fitting run, not typed by hand.", 34, 409, { fill: C.dim, size: 8.8, max: 262 });
 
   const on7 = st >= 7, on8 = st >= 8;
-  grid(svg, 326, yb, M.cat, { col: OC, label: "[ this head | head B ]", sub: `head B arrives in ${STEP("multihead").toLowerCase()}`, on: on7, hi: r, reveal: rv(7, 1), glow: now(7) && e < 1.4 });
+  grid(svg, 326, yb, M.cat, { col: OC, label: "[ this head | head B ]", sub: `head B arrives in ${STEP("multihead").toLowerCase()}`, on: on7, hi: r, rows: r + 1, reveal: rv(7, 1), glow: now(7) && e < 1.4 });
   if (st === 7) { const k = (e * 0.6) % 1; Dot(svg, lerp(482, 566, k), yb + 44, 4.5, WOC); }
   L(svg, 482, yb + 44, 496, yb + 44, on7 ? WOC : C.line, 2);
   block(svg, 496, yb + 31, 56, 26, WOC, "W_O", on7);
   L(svg, 552, yb + 44, 566, yb + 44, on7 ? WOC : C.line, 2);
-  grid(svg, 570, yb, M.att, { col: WOC, label: "attention result", sub: "back to 4 numbers", on: on7, hi: r, reveal: rv(7, 1.2, 1.2), glow: now(7) && e >= 1.4 });
+  grid(svg, 570, yb, M.att, { col: WOC, label: "attention result", sub: "back to 4 numbers", on: on7, hi: r, rows: r + 1, reveal: rv(7, 1.2, 1.2), glow: now(7) && e >= 1.4 });
   el("circle", { cx: 742, cy: yb + 44, r: 10, fill: on8 ? C.amber : "#1c2847" }, svg);
   T(svg, "+", 742, yb + 48.5, { fill: on8 ? "#070c18" : C.muted, size: 14, bold: true, anchor: "middle" });
-  grid(svg, 766, yb, M.H1, { col: C.green, label: "X + attention result", sub: `goes on to ${STEP("block").toLowerCase()}`, on: on8, hi: r, reveal: rv(8, 1.4, 1.6), glow: now(8) });
+  grid(svg, 766, yb, M.H1, { col: C.green, label: "X + attention result", sub: `goes on to ${STEP("block").toLowerCase()}`, on: on8, hi: r, rows: r + 1, reveal: rv(8, 1.4, 1.6), glow: now(8) });
   if (st === 8) { const k = (e * 0.5) % 1; Dot(svg, lerp(722, 742, k * 2), yb + 44, 4, WOC); }
   Path(svg, `M 312 ${yb - 40} L 742 ${yb - 40} L 742 ${yb + 34}`, on8 ? C.blue : C.line, on8 ? 2 : 1.2, "6 4");
   T(svg, "residual connection: X itself (from before LayerNorm), added back", 320, yb - 45, { fill: on8 ? C.blue : C.dim, size: 9.4 });
@@ -858,13 +869,13 @@ function drawMultiHead(svg) {
   const card = (x, name, H, col, says) => {
     R(svg, x, 32, 452, 176, { rx: 11, fill: "#111b36", stroke: col, sw: 1.8 });
     T(svg, `① HEAD ${name} · its own W_Q, W_K, W_V`, x + 226, 51, { fill: col, size: 11.6, bold: true, anchor: "middle" });
-    TOK.forEach((w, i) => T(svg, w, x + 62, 98 + i * 22 + 15, { fill: i === r ? C.amber : C.muted, size: 10, bold: i === r, anchor: "end" }));
-    TOK.forEach((w, j) => T(svg, w, x + 70 + j * 44 + 22, 90, { fill: C.muted, size: 9.2, anchor: "middle" }));
+    TOK.forEach((w, i) => T(svg, w, x + 62, 98 + i * 22 + 15, { fill: i === r ? C.amber : i > r ? "#3d4b70" : C.muted, size: 10, bold: i === r, anchor: "end" }));
+    TOK.forEach((w, j) => T(svg, w, x + 70 + j * 44 + 22, 90, { fill: j > r ? "#3d4b70" : C.muted, size: 9.2, anchor: "middle" }));
     T(svg, "attention weights (row asks, column is looked at)", x + 158, 74, { fill: col, size: 10, bold: true, anchor: "middle" });
-    grid(svg, x + 70, 98, H.W, { cw: 44, col, on: true, hi: r, fmt: v => `${Math.round(v * 100)}%`,
+    grid(svg, x + 70, 98, H.W, { cw: 44, col, on: true, hi: r, rows: r + 1, colsN: r + 1, fmt: v => `${Math.round(v * 100)}%`,
       cell: (i, j, v) => j > i ? { fill: "#000000", text: "" } : { fill: col, op: (0.08 + 0.8 * v).toFixed(2), tcol: v > 0.5 ? "#06131a" : C.text } });
     T(svg, "➔", x + 268, 147, { fill: C.text, size: 12, anchor: "middle" });
-    grid(svg, x + 290, 98, H.out, { cw: 44, col: OC, on: true, hi: r, label: "its output", sub: "2 numbers per token" });
+    grid(svg, x + 290, 98, H.out, { cw: 44, col: OC, on: true, hi: r, rows: r + 1, label: "its output", sub: "2 numbers per token" });
     T(svg, says, x + 226, 200, { size: 10.6, bold: true, anchor: "middle", max: 430 });
   };
   const topOf = H => TOK[H.W[r].indexOf(Math.max(...H.W[r]))];
@@ -874,14 +885,14 @@ function drawMultiHead(svg) {
   const yb = 232;
   L(svg, 360, 208, 240, yb - 4, C.amber, 2); L(svg, 836, 208, 316, yb - 4, C.teal, 2);
   if (flow < 0.5) { const k = flow / 0.5; Dot(svg, lerp(360, 240, k), lerp(208, yb - 4, k), 4.5, C.amber); Dot(svg, lerp(836, 316, k), lerp(208, yb - 4, k), 4.5, C.teal); }
-  grid(svg, 202, yb, M.cat, { col: OC, on: true, hi: r });
+  grid(svg, 202, yb, M.cat, { col: OC, on: true, hi: r, rows: r + 1 });
   T(svg, "② concatenate: [ A | B ]", 104, yb + 40, { fill: OC, size: 10.6, bold: true, anchor: "middle" });
   T(svg, "side by side", 104, yb + 55, { fill: C.dim, size: 9.4, anchor: "middle" });
   L(svg, 358, yb + 44, 380, yb + 44, WOC, 2);
   block(svg, 380, yb + 28, 84, 32, WOC, "③ W_O", true);
   L(svg, 464, yb + 44, 486, yb + 44, WOC, 2);
   if (flow >= 0.5) Dot(svg, lerp(358, 486, (flow - 0.5) / 0.5), yb + 44, 4.5, WOC);
-  grid(svg, 490, yb, M.att, { col: WOC, on: true, hi: r });
+  grid(svg, 490, yb, M.att, { col: WOC, on: true, hi: r, rows: r + 1 });
   T(svg, "attention result", 800, yb + 30, { fill: WOC, size: 10.6, bold: true, anchor: "middle" });
   T(svg, "same shape as X: 4 tokens × 4 numbers,", 800, yb + 46, { fill: C.muted, size: 9.8, anchor: "middle" });
   T(svg, "so it can be added straight back to X", 800, yb + 60, { fill: C.muted, size: 9.8, anchor: "middle" });
@@ -1396,23 +1407,26 @@ function renderHeader() {
   const focusIdx = sb.contains(document.activeElement) ? Array.from(sb.querySelectorAll("button,input")).indexOf(document.activeElement) : -1;
   sb.textContent = "";
   const again = () => { attKey = -1; renderHeader(); focusViz(); };
-  const rowButtons = () => { sb.append("Follow:"); TOK.forEach((w, i) => sb.append(btn(w, i === S.row, () => { S.row = i; again(); }))); };
+  // steps 4-6 share one control row: [Text so far: tokens] then [Stage / Size], always in the same place
+  const group = (label, cls) => { const g = document.createElement("span"); g.className = "grp " + cls; const l = document.createElement("span"); l.className = "grp-lbl"; l.textContent = label; g.append(l); sb.append(g); return g; };
+  const rowButtons = () => { const g = group("Text so far:", "g-tok"); TOK.forEach((w, i) => { const b = btn(w, i === S.row, () => { S.row = i; again(); }); if (i > S.row) { b.classList.add("future"); b.title = "Not produced yet. Click to extend the text to here."; } else if (i < S.row) b.classList.add("past"); g.append(b); }); };
+  $("stage-bar").classList.toggle("two-row", id === "attention" || id === "multihead" || id === "block");
   if (id === "job") {
     sb.append(btn("The job", S.jobView === "job", () => { S.jobView = "job"; again(); }), btn("How we got here", S.jobView === "evo", () => { S.jobView = "evo"; again(); }));
   } else if (id === "sample") {
     [["greedy", "Greedy"], ["topk", "Top-k"], ["topp", "Top-p"], ["all", "Sample all"]].forEach(([k, name]) => sb.append(btn(name, S.pick === k, () => { S.pick = k; again(); })));
     sb.append(slider("Temperature:", 0.2, 2, 0.1, S.temp, v => v.toFixed(1), v => { S.temp = v; }));
   } else if (id === "attention") {
-    rowButtons(); sb.append(" Stage:");
-    BUILD_CAP.forEach((_, i) => sb.append(btn(String(i + 1), i === S.buildStep, () => { S.buildAuto = false; S.buildStep = i; again(); })));
-    sb.append(btn(S.buildAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.buildAuto = !S.buildAuto; clockA = 0; again(); }));
+    rowButtons(); const g = group("Stage:", "g-stage");
+    BUILD_CAP.forEach((_, i) => g.append(btn(String(i + 1), i === S.buildStep, () => { S.buildAuto = false; S.buildStep = i; again(); })));
+    g.append(btn(S.buildAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.buildAuto = !S.buildAuto; clockA = 0; again(); }));
   } else if (id === "multihead") {
-    rowButtons(); sb.append(" Size:");
-    ["This toy", "2017 paper"].forEach((s, i) => sb.append(btn(s, i === S.tier, () => { S.tier = i; again(); })));
+    rowButtons(); const g = group("Size:", "g-stage");
+    ["This toy", "2017 paper"].forEach((s, i) => g.append(btn(s, i === S.tier, () => { S.tier = i; again(); })));
   } else if (id === "block") {
-    rowButtons(); sb.append(" Stage:");
-    FFN_WHY.forEach((_, i) => sb.append(btn(String(i + 1), i === S.ffnStage, () => { S.ffnAuto = false; S.ffnStage = i; again(); })));
-    sb.append(btn(S.ffnAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.ffnAuto = !S.ffnAuto; clockF = 0; again(); }));
+    rowButtons(); const g = group("Stage:", "g-stage");
+    FFN_WHY.forEach((_, i) => g.append(btn(String(i + 1), i === S.ffnStage, () => { S.ffnAuto = false; S.ffnStage = i; again(); })));
+    g.append(btn(S.ffnAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.ffnAuto = !S.ffnAuto; clockF = 0; again(); }));
   } else if (id === "train") {
     sb.append(slider("Odds given to “how”:", 0.005, 0.99, 0.005, S.pRight, v => `${(v * 100).toFixed(1)}%`, v => { S.pRight = v; }));
     sb.append(btn("Reset to 1.24%", false, () => { S.pRight = 0.0124; again(); }));
