@@ -50,13 +50,6 @@
   button:focus-visible, .tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
   .tabs { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
-  @media (max-width: 980px) {
-    .tabs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
-    .tabs::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; padding: 6px 12px; scroll-snap-align: center; font-size: 0.72rem; white-space: nowrap; }
-    .tab { min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
-    .tab b { font-size: 0.8rem; }
-  }
   .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; line-height: 1.2; overflow-wrap: break-word; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
   .tab:hover { border-color: #4661a8; color: var(--text); }
   .tab.active { background: linear-gradient(135deg, rgba(45,212,191,0.22), rgba(96,165,250,0.18)); border-color: var(--teal); color: var(--text); }
@@ -91,7 +84,8 @@
   .viz-wrap.more .viz-fade { display: flex; }
   .swipe-hint { display: none; margin: 0 0 6px; font-size: 0.76rem; color: var(--amber); }
   .viz-wrap.pannable + .swipe-hint, .swipe-hint.show { display: block; }
-  svg text { pointer-events: none; }
+  /* the drawing is rebuilt every frame: if its shapes were touch targets, a gesture would lose its target mid-way. Only the <svg> itself receives input. */
+  svg * { pointer-events: none; }
 
   .inspector { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; margin-top: 8px; }
   .ins-box { border-radius: 9px; padding: 8px 11px; font-size: 0.82rem; line-height: 1.4; }
@@ -125,7 +119,16 @@
   .prog { display: flex; gap: 3px; margin-top: 6px; }
   .prog i { flex: 1 1 0; height: 4px; border-radius: 2px; background: #25345c; }
   .prog i.done { background: #2c7a78; } .prog i.cur { background: var(--teal); }
-  @media (max-width: 999px), (max-height: 599px) { .tabrow .tabs { display: none; } .jump { display: block; } }
+  /* small screens: the same window as on a laptop (current step with three either side); neighbours shrink to their number */
+  .tab.off { display: none; }
+  @media (max-width: 999px), (max-height: 599px) {
+    .tabrow .tabs { display: flex; gap: 4px; }
+    .tab { flex: 0 0 40px; padding: 4px 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8rem; }
+    .tab b { display: inline; font-size: 0.86rem; }
+    .tab span { display: none; }
+    .tab.active { flex: 1 1 auto; min-width: 0; }
+    .tab.active span { display: inline; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
   .why-box, .gpt-box { margin-bottom: 8px; }
   .gpt-box { margin-top: 8px; margin-bottom: 0; }
 
@@ -149,7 +152,6 @@
     .tab { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 4px; min-height: 34px; text-align: left; }
     .tab b { display: inline; }
     .tabrow .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .tab.off { display: none; }
     .tab { font-size: 0.74rem; } .tab b { font-size: 0.8rem; }
     .jump { display: block; flex: 0 0 190px; }
     .jump select { min-height: 34px; height: 100%; padding: 4px 8px; font-size: 0.78rem; }
@@ -573,16 +575,17 @@ function drawEvo(svg0) {
 
 function drawJob(svg) {
   if (S.jobView === "evo") return drawEvo(svg);
-  const seq = ["The", "class", "was", "about", "agents", "."], P = [0.0377, 0.0001, 0.0344];
+  const seq = ["The", "class", "was", "about", "how", "agents"], P = [0.0377, 0.0001, 0.0344], PS = ["0.0377", "0.0001", "0.0344", "…", "0.0124", "…"];
   const shown = Math.min(6, Math.floor((S.t * 0.8) % 10));
   T(svg, "A language model does one thing: given the text so far, it gives the odds of every possible next token", 490, 19, { size: 13, bold: true, anchor: "middle" });
-  T(svg, "One token at a time — under each token, the odds a real model gave it", 60, 46, { fill: C.muted, size: 10.6 });
+  T(svg, "The full sentence:  “The class was about how agents work, and how to build AI systems that use tools, retrieve information, and carry out tasks across multiple steps…”", 490, 36, { fill: "#d5e0fa", size: 10.2, anchor: "middle", max: 930 });
+  T(svg, "This page uses its first four tokens as the prompt, so the true next token is “how”. Below: one token at a time, with the odds a real model gave it", 490, 50, { fill: C.muted, size: 9.6, anchor: "middle", max: 930 });
   seq.forEach((w, i) => {
     const x = 60 + i * 146, here = i < shown, next = i === shown;
-    R(svg, x, 56, 130, 38, { rx: 8, fill: here ? "#16233f" : "#0d1530", stroke: here ? "#3a518f" : (next ? C.amber : "#22305a"), sw: next ? 2.2 : 1.3, dash: here ? undefined : "4 3" });
+    R(svg, x, 58, 130, 34, { rx: 8, fill: here ? "#16233f" : "#0d1530", stroke: here ? "#3a518f" : (next ? C.amber : "#22305a"), sw: next ? 2.2 : 1.3, dash: here ? undefined : "4 3" });
     T(svg, here ? w : (next ? "?" : ""), x + 65, 80, { fill: next ? C.amber : C.text, size: 12.5, bold: true, anchor: "middle" });
-    if (here) T(svg, i < 3 ? `${P[i].toFixed(4)}` : "…", x + 65, 112, { fill: i < 3 ? C.teal : C.dim, size: 11, bold: true, anchor: "middle" });
-    if (here && i > 0) T(svg, "×", x - 8, 112, { fill: C.dim, size: 11, anchor: "middle" });
+    if (here) T(svg, PS[i], x + 65, 110, { fill: PS[i] !== "…" ? C.teal : C.dim, size: 11, bold: true, anchor: "middle" });
+    if (here && i > 0) T(svg, "×", x - 8, 110, { fill: C.dim, size: 11, anchor: "middle" });
   });
 
   R(svg, 40, 128, 440, 196, { rx: 12, fill: "#0e162c", stroke: C.teal + "88" });
@@ -599,14 +602,17 @@ function drawJob(svg) {
 
   R(svg, 500, 128, 440, 196, { rx: 12, fill: "#0e162c", stroke: "#2a3b69" });
   T(svg, "A whole text's odds = its tokens' odds multiplied", 518, 149, { size: 11.2, bold: true, max: 404 });
-  T(svg, "P(text) = P(The) × P(class | The) × P(was | The class) × …", 518, 169, { fill: C.teal, size: 10.4, max: 404 });
+  T(svg, "P(x₁ … x_T)  =  ∏ P(x_t | x_<t)      each token, given every token before it", 518, 166, { fill: C.teal, size: 10.6, bold: true, max: 404 });
+  T(svg, "= P(The) × P(class | The) × P(was | The class) × …", 518, 182, { fill: C.teal, size: 10, max: 404 });
   const k = Math.min(3, shown), prod = P.slice(0, k).reduce((a, b) => a * b, 1), logs = P.slice(0, k).reduce((a, b) => a + Math.log(b), 0);
-  T(svg, k ? P.slice(0, k).map(v => v.toFixed(4)).join(" × ") + (shown > 3 ? " × …" : "") : "(waiting for the first token)", 518, 198, { fill: "#d5e0fa", size: 10.8, max: 404 });
-  T(svg, k ? `= ${prod.toExponential(2)}` : "", 518, 222, { fill: C.amber, size: 15, bold: true });
-  T(svg, "These numbers get vanishingly small, so in practice the", 518, 250, { fill: C.muted, size: 10.2, max: 404 });
-  T(svg, `logs are added instead:  sum of ln P = ${k ? logs.toFixed(2) : "0"}`, 518, 266, { fill: C.muted, size: 10.2, max: 404 });
-  T(svg, "A “token” is a chunk of text, often a word or part of one.", 518, 294, { fill: C.muted, size: 9.8, max: 404 });
-  T(svg, "The vocabulary is a fixed list of them (about 128,000 in one current model).", 518, 309, { fill: C.muted, size: 9.8, max: 404 });
+  T(svg, k ? P.slice(0, k).map(v => v.toFixed(4)).join(" × ") + (shown > 3 ? " × …" : "") : "(waiting for the first token)", 518, 200, { fill: "#d5e0fa", size: 10.8, max: 404 });
+  T(svg, k ? `= ${prod.toExponential(2)}` : "", 518, 220, { fill: C.amber, size: 14, bold: true });
+  T(svg, `These get vanishingly small, so logs are added instead:  sum of ln P = ${k ? logs.toFixed(2) : "0"}`, 518, 239, { fill: C.muted, size: 9.8, max: 404 });
+  T(svg, "Generative or discriminative? Generative.", 518, 262, { fill: C.purple, size: 10.8, bold: true, max: 404 });
+  T(svg, "It models the text itself, not a label for it, so new text can be", 518, 277, { fill: "#d5e0fa", size: 9.8, max: 404 });
+  T(svg, `sampled from it one token at a time (${STEP("sample").toLowerCase()}).`, 518, 290, { fill: "#d5e0fa", size: 9.8, max: 404 });
+  T(svg, "A “token” is a chunk of text, often a word or part of one. The vocabulary", 518, 306, { fill: C.muted, size: 9.2, max: 404 });
+  T(svg, "is a fixed list of them (about 128,000 in one current model).", 518, 318, { fill: C.muted, size: 9.2, max: 404 });
 
   [["How a word is picked from the odds", `${STEP("sample")}: greedy, top-k, top-p, temperature`, C.purple, IDX("sample")],
    ["How the odds are made", `${STEP("embed")}–${IDX("lmhead") + 1}: turn the text so far into one list of odds`, C.teal, IDX("embed")],
@@ -1406,7 +1412,8 @@ function renderTabs() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "tab";
     const ph = document.createElement("b"); ph.textContent = String(i + 1);
-    b.append(ph, document.createTextNode(m.short));
+    const nm = document.createElement("span"); nm.textContent = m.short;
+    b.append(ph, nm);
     b.title = `Step ${i + 1}: ${m.title}`;
     b.addEventListener("click", () => setMod(i));
     bar.appendChild(b);
@@ -1564,13 +1571,15 @@ function setZoom(w, ax, ay, fx, fy) {          // w: drawing width in px; (ax, a
 function resetZoom() { const svg = $("svg"); svg.style.width = svg.style.height = svg.style.minWidth = ""; $("viz-wrap").classList.remove("zoomed", "fitted"); $("viz").scrollLeft = $("viz").scrollTop = 0; $("btn-zoom").textContent = "⤢ Whole diagram"; updateViz(); }
 {
   const v = $("viz"), svg = $("svg"); let d0 = 0, w0 = 0, fx = 0, fy = 0, g0 = 0;
+  const curW = () => { const r = svg.getBoundingClientRect(); return Math.min(r.width, r.height * 980 / 430); };   // the drawing, not its (letter-boxed) box
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   const anchor = (cx, cy) => { const b = v.getBoundingClientRect(), r = svg.getBoundingClientRect(); return [cx - b.left, cy - b.top, (cx - r.left) / r.width, (cy - r.top) / r.height]; };
   const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
   v.addEventListener("touchstart", e => {
     if (e.touches.length !== 2) { d0 = 0; return; }
-    d0 = dist(e.touches); w0 = svg.getBoundingClientRect().width; const a = anchor(...mid(e.touches)); fx = a[2]; fy = a[3];
-  }, { passive: true });
+    if (e.cancelable) e.preventDefault();
+    d0 = dist(e.touches); w0 = curW(); const a = anchor(...mid(e.touches)); fx = a[2]; fy = a[3];
+  }, { passive: false });
   v.addEventListener("touchmove", e => {
     if (!d0 || e.touches.length !== 2) return;
     e.preventDefault();
@@ -1585,11 +1594,11 @@ function resetZoom() { const svg = $("svg"); svg.style.width = svg.style.height 
     if (!e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     if (!v.contains(e.target)) return;
-    const a = anchor(e.clientX, e.clientY), w = svg.getBoundingClientRect().width;
+    const a = anchor(e.clientX, e.clientY), w = curW();
     setZoom(w * Math.exp(Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.01))), a[0], a[1], a[2], a[3]);
   }, { passive: false });
   // Safari (Mac trackpad, iOS): its own gesture events
-  document.addEventListener("gesturestart", e => { e.preventDefault(); g0 = v.contains(e.target) && !d0 ? svg.getBoundingClientRect().width : 0; }, { passive: false });
+  document.addEventListener("gesturestart", e => { e.preventDefault(); g0 = v.contains(e.target) && !d0 ? curW() : 0; }, { passive: false });
   document.addEventListener("gesturechange", e => { e.preventDefault(); if (!g0 || d0) return; const a = anchor(e.clientX, e.clientY); setZoom(g0 * e.scale, a[0], a[1], a[2], a[3]); }, { passive: false });
   document.addEventListener("gestureend", e => { e.preventDefault(); g0 = 0; }, { passive: false });
   svg.addEventListener("dblclick", () => { if ($("viz-wrap").classList.contains("zoomed")) resetZoom(); });
