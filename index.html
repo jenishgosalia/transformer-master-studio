@@ -52,15 +52,16 @@
   @media (max-width: 980px) {
     .tabs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
     .tabs::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; min-width: 104px; padding: 6px 10px; scroll-snap-align: center; font-size: 0.72rem; white-space: nowrap; }
-    .tab b { font-size: 0.64rem; }
+    .tab { flex: 0 0 auto; padding: 6px 12px; scroll-snap-align: center; font-size: 0.72rem; white-space: nowrap; }
+    .tab { min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
+    .tab b { font-size: 0.8rem; }
   }
-  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; line-height: 1.25; overflow-wrap: anywhere; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; line-height: 1.2; overflow-wrap: break-word; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
   .tab:hover { border-color: #4661a8; color: var(--text); }
   .tab.active { background: linear-gradient(135deg, rgba(45,212,191,0.22), rgba(96,165,250,0.18)); border-color: var(--teal); color: var(--text); }
   .tab.done { border-color: #2c5e63; }
   .tab.done b::after { content: " ✓"; }
-  .tab b { display: block; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--teal); }
+  .tab b { display: block; font-size: 0.72rem; line-height: 1.15; color: var(--teal); }
 
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
   .stage-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-bottom: 8px; padding: 6px 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; min-height: 42px; }
@@ -301,7 +302,7 @@ const MODULES = [
   { id: "map", phase: "MAP", short: "The Stack", kicker: "Paper Fig. 1 · decoder-only", title: "The whole model, bottom to top — click a block to zoom in",
     why: "This is the paper's figure cut down to the half that modern language models keep: a decoder-only stack. Every block here is one of the next steps, so the names on it (LayerNorm, attention, feed-forward, LM head) are each explained in steps 3 to 7.",
     paper: "Figure 1 has two stacks. An encoder reads the source sentence; the decoder shown here writes the translation and has one extra sub-layer, cross-attention, to look at the encoder's output (§3.1, §3.2.3)." },
-  { id: "embed", phase: "INPUT", short: "Embed + Pos", kicker: "Paper §3.4, §3.5", title: "Tokens become rows of numbers, stamped with their position",
+  { id: "embed", phase: "INPUT", short: "Embed + Position", kicker: "Paper §3.4, §3.5", title: "Tokens become rows of numbers, stamped with their position",
     why: "Nothing later in the stack knows word order by itself. The mask leaks a little ordering, but too little for a model to use, so each row is stamped with where it sits before anything else happens.",
     paper: "§3.5 uses fixed sine and cosine waves of different lengths, sin(pos / 10000^(2i/d)). §3.4 also multiplies the embedding by √d_model first; simpler descriptions just add a position embedding." },
   { id: "attention", phase: "ATTENTION", short: "Attention", kicker: "Paper §3.2.1", title: "The attention layer, built one stage at a time",
@@ -328,7 +329,7 @@ const MODULES = [
     paper: "§5 adds further details: label smoothing of 0.1 (aim slightly below 100%), a warm-up learning rate for 4,000 steps, the Adam optimiser, and dropout of 0.1." },
   { id: "generate", phase: "GENERATE", short: "Decoding", kicker: "Inference", title: "Running it: prompt in one pass, then one token at a time",
     why: "", paper: "§3 says the decoder feeds each token it writes back in as input. Storing Keys and Values between steps (the KV cache) is a later engineering shortcut: same maths and same output, far less repeated work." },
-  { id: "linear", phase: "BEYOND", short: "Linear Attn", kicker: "Not in the paper", title: "Linear attention: trade the growing cache for one small table",
+  { id: "linear", phase: "BEYOND", short: "Linear Attention", kicker: "Not in the paper", title: "Linear attention: trade the growing cache for one small table",
     why: "Full attention's work grows with the square of the text length and its cache grows with every token. Drop the softmax and K and V can be multiplied first, into a running summary whose size never changes.",
     paper: "Not in the paper. Its Table 1 does note the cost this targets: O(n²·d) per layer. Reported benchmarks show linear-attention models fade faster on long “find the hidden number” tests, so some newer models mix both kinds of layer." }
 ];
@@ -1307,8 +1308,9 @@ function renderTabs() {
   MODULES.forEach((m, i) => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "tab";
-    const ph = document.createElement("b"); ph.textContent = m.phase;
-    b.append(ph, document.createTextNode(`${i + 1}. ${m.short}`));
+    const ph = document.createElement("b"); ph.textContent = String(i + 1);
+    b.append(ph, document.createTextNode(m.short));
+    b.title = `Step ${i + 1}: ${m.title}`;
     b.addEventListener("click", () => setMod(i));
     bar.appendChild(b);
   });
