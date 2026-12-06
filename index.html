@@ -157,7 +157,7 @@
     .sub-ctrls { gap: 8px; }
     .sub-ctrls input[type=range] { height: 32px; width: min(60vw, 220px); }
     .keys { display: none; }
-    .tabrow .arrow { width: 40px; }
+    .tabrow .arrow { display: none; }   /* touch: swipe the step row, or swipe the text cards, instead of arrow buttons */
   }
   @media (max-width: 999px), (max-height: 599px) {
     .inspector { grid-template-columns: 1fr; }
@@ -209,7 +209,7 @@
         <div class="viz-fade" aria-hidden="true">›</div>
         <button class="ctrl sm zoom-btn" id="btn-zoom" type="button">⤢ Whole diagram</button>
       </div>
-      <div class="swipe-hint" id="swipe-hint">↔ Swipe the diagram sideways, or turn your phone sideways to see all of it at once.</div>
+      <div class="swipe-hint" id="swipe-hint">↔ Swipe the diagram to pan it, or turn your phone sideways to see it all. Swipe the text cards to change step.</div>
     </div>
 
     <div class="ins-box gpt-box"><span class="ins-lbl" style="color:var(--purple)">📄 In the 2017 paper:</span><span id="gpt-txt"></span></div>
@@ -1502,6 +1502,18 @@ const hitAt = e => {
 };
 $("svg").addEventListener("click", e => { const hit = hitAt(e); if (hit) setMod(hit.mod); });
 $("svg").addEventListener("pointermove", e => { $("svg").style.cursor = hitAt(e) ? "pointer" : ""; });
+// touch: a sideways swipe on the text cards or the title changes step. Not on the diagram (that pans) or the controls.
+{
+  let sx = 0, sy = 0, st0 = 0, ok = false;
+  const zone = t => t.closest && t.closest(".why-box, .gpt-box, .foot, .credit, .brand") && !t.closest("a, button, input");
+  document.addEventListener("touchstart", e => { ok = e.touches.length === 1 && !!zone(e.target); if (ok) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st0 = Date.now(); } }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > 45 || Date.now() - st0 > 700) return;
+    if (dx < 0) { if (S.mod < MODULES.length - 1) setMod(S.mod + 1, true); } else if (S.mod > 0) setMod(S.mod - 1, true);
+  }, { passive: true });
+}
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
