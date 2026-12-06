@@ -48,14 +48,14 @@
   button.ctrl.sm { padding: 3px 8px; }
   button:focus-visible, .tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
-  .tabs { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; margin-bottom: 8px; }
+  .tabs { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
   @media (max-width: 980px) {
     .tabs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
     .tabs::-webkit-scrollbar { display: none; }
-    .tab { flex: 0 0 auto; min-width: 104px; padding: 6px 8px; scroll-snap-align: center; font-size: 0.72rem; }
+    .tab { flex: 0 0 auto; min-width: 104px; padding: 6px 10px; scroll-snap-align: center; font-size: 0.72rem; white-space: nowrap; }
     .tab b { font-size: 0.64rem; }
   }
-  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; line-height: 1.25; overflow-wrap: anywhere; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
   .tab:hover { border-color: #4661a8; color: var(--text); }
   .tab.active { background: linear-gradient(135deg, rgba(45,212,191,0.22), rgba(96,165,250,0.18)); border-color: var(--teal); color: var(--text); }
   .tab.done { border-color: #2c5e63; }
@@ -89,10 +89,14 @@
   .gpt-box { background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.3); }
   .ins-lbl { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 6px; }
 
-  .nav2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-  .nav2 .count { font-size: 0.78rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
-  .nav2 button.ctrl { padding: 8px 14px; font-size: 0.85rem; }
-  .nav2 #btn-next2 { background: #0f766e; border-color: var(--teal); }
+  /* one Back / Next bar, pinned to the bottom of the window at every screen size */
+  body { padding-bottom: 76px; }
+  .nav2 { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: rgba(9,14,28,0.94); border-top: 1px solid var(--border); backdrop-filter: blur(6px); }
+  .nav2 .count { font-size: 0.8rem; color: var(--muted); font-weight: 700; white-space: nowrap; min-width: 92px; text-align: center; }
+  .nav2 button.ctrl { padding: 9px 16px; font-size: 0.88rem; min-height: 42px; white-space: nowrap; }
+  .nav2 #btn-prev2 { min-width: 96px; }
+  .nav2 #btn-next2 { background: #0f766e; border-color: var(--teal); min-width: min(52vw, 250px); }
+  @media (max-width: 480px) { .nav2 { gap: 6px; } .nav2 .count { min-width: 0; font-size: 0.74rem; } .nav2 #btn-prev2 { min-width: 0; } .nav2 button.ctrl { padding: 9px 12px; } .nav2 #btn-next2 { min-width: 0; flex: 1 1 auto; } }
   button.ctrl:disabled { opacity: 0.35; cursor: default; }
   .keys { }
   @media (pointer: coarse) {
@@ -122,9 +126,7 @@
       <span>A live toy model predicting the next token after <b>"The class was about ___"</b></span>
     </div>
     <div class="top-right">
-      <button class="ctrl" id="btn-prev" type="button" title="Previous step (Left Arrow)" aria-label="Previous step">← Back</button>
       <button class="ctrl primary" id="btn-anim" type="button" title="Pause / play the animation (Space)" aria-label="Pause animation">⏸ Pause</button>
-      <button class="ctrl" id="btn-next" type="button" title="Next step (Right Arrow)">Next →</button>
     </div>
   </div>
 
@@ -149,18 +151,18 @@
       <div class="ins-box gpt-box"><span class="ins-lbl" style="color:var(--purple)">📄 In the 2017 paper:</span><span id="gpt-txt"></span></div>
     </div>
 
-    <div class="nav2">
-      <button class="ctrl" id="btn-prev2" type="button">← Back</button>
-      <span class="count" id="step-count"></span>
-      <button class="ctrl" id="btn-next2" type="button">Next →</button>
-    </div>
-
     <div class="foot">
       <div class="keys">Keys: <b>← / →</b> step · <b>Space</b> pause/play</div>
       <div>Toy size: every token is 4 numbers; 2 heads; 1 block. <span class="mono">Coloured blocks = learned weights · numbers = what they produce</span></div>
     </div>
   </div>
   <div class="credit">Follows the order and example of <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf">Stanford CS329Z Lecture 2, “LLMs for Builders”</a> (Yang, Ryan, Yang) to explain <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., “Attention Is All You Need” (2017)</a>. The next-token odds for “The class was about” are copied from its slides; every other number is computed by this page's toy model, whose weights are small hand-set or pre-fitted values, not a trained language model.</div>
+</div>
+
+<div class="nav2" role="group" aria-label="Step navigation">
+  <button class="ctrl" id="btn-prev2" type="button" title="Previous step (Left Arrow)">← Back</button>
+  <span class="count" id="step-count"></span>
+  <button class="ctrl" id="btn-next2" type="button" title="Next step (Right Arrow)">Next →</button>
 </div>
 
 <script>
@@ -392,11 +394,14 @@ const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
 // numeric grid. o: cw, ch, col, label, sub, on, hi (row to outline), fmt, fs, cell(r,c,v) -> {fill, op, text, tcol}
 function grid(p, x, y, mat, o) {
   const cols = mat[0].length, cw = o.cw || 38, ch = o.ch || 22, w = cols * cw, h = mat.length * ch;
+  if (o.on && o.glow) R(p, x - 6, y - 6, w + 12, h + 12, { rx: 8, stroke: o.col, sw: 3, op: (0.25 + 0.3 * Math.sin(S.t * 6)).toFixed(2) });
   R(p, x - 3, y - 3, w + 6, h + 6, { rx: 6, fill: "#0b1226", stroke: o.on ? o.col : "#2a3b69", sw: o.on ? 1.8 : 1.2, dash: o.on ? undefined : "4 3" });
+  const shown = o.reveal === undefined ? Infinity : o.reveal * mat.length * cols;
   if (o.label) T(p, o.label, x + w / 2, y - (o.sub ? 20 : 9), { fill: o.on ? o.col : C.dim, size: 10.8, bold: true, anchor: "middle" });
   if (o.sub) T(p, o.sub, x + w / 2, y - 8, { fill: C.dim, size: 8.8, anchor: "middle" });
   if (!o.on) return;
   mat.forEach((row, r) => row.forEach((v, c) => {
+    if (r * cols + c >= shown) return;
     const cell = o.cell ? o.cell(r, c, v) : null;
     if (cell && cell.fill) R(p, x + c * cw + 1, y + r * ch + 1, cw - 2, ch - 2, { rx: 3, fill: cell.fill, op: cell.op });
     const text = cell && cell.text !== undefined ? cell.text : (o.fmt || fmt)(v);
@@ -706,36 +711,53 @@ function drawEmbed(svg) {
 /* ====================================================================
    5 · ATTENTION LAYER (the lecture's build)
    ==================================================================== */
+let attKey = -1, attT0 = 0;
 function drawAttention(svg) {
   const st = S.buildStep, r = S.row, A = M.A, y0 = 98;
+  // time since this stage was opened: what the stage adds is filled in over the first seconds, then held
+  if (st !== attKey) { attKey = st; attT0 = S.t; }
+  const e = S.anim ? S.t - attT0 : 99;
+  const rv = (stage, dur, delay = 0) => st > stage ? 1 : st === stage ? Math.max(0, Math.min(1, (e - delay) / dur)) : 0;
+  const now = stage => st === stage && e < 4;
   T(svg, "One attention head, built stage by stage. Amber outline = the row you are following", 490, 19, { size: 13, bold: true, anchor: "middle" });
   T(svg, BUILD_CAP[st], 490, 42, { fill: C.amber, size: 11.6, bold: true, anchor: "middle", max: 940 });
 
   TOK.forEach((w, i) => T(svg, w, 56, y0 + i * 22 + 15, { fill: i === r ? C.amber : C.muted, size: 10.2, bold: i === r, anchor: "end" }));
-  grid(svg, 64, y0, M.L1, { col: XC, label: "LayerNorm(X)", sub: "4 tokens × 4 numbers", on: true, hi: r });
+  grid(svg, 64, y0, M.L1, { col: XC, label: "LayerNorm(X)", sub: "4 tokens × 4 numbers", on: true, hi: r, reveal: rv(0, 1.4), glow: now(0) });
   // weight blocks on a bus under Q, K, V
   const on1 = st >= 1, bus = 222;
   Path(svg, `M 140 ${y0 + 91} L 140 ${bus} L 818 ${bus}`, on1 ? XC : C.line, on1 ? 1.8 : 1.2);
   [[236, QC, "W_Q"], [326, KC, "W_K"], [780, VC, "W_V"]].forEach(([x, col, name]) => {
     L(svg, x + 38, bus - 13, x + 38, y0 + 91, on1 ? col : C.line, on1 ? 2 : 1.2);
     block(svg, x + 6, bus - 13, 64, 26, col, name, on1);
-    if (st === 1) Dot(svg, x + 38, lerp(bus - 13, y0 + 91, (S.t * 1.2) % 1), 4, col);
+    if (st === 1) { const pt = along([[140, y0 + 91], [140, bus], [x + 38, bus], [x + 38, y0 + 91]], (e * 0.55) % 1); Dot(svg, pt[0], pt[1], 4.5, col); }
   });
-  grid(svg, 236, y0, A.Q, { col: QC, label: "Q", sub: "asks", on: on1, hi: r });
-  grid(svg, 326, y0, A.K, { col: KC, label: "K", sub: "holds", on: on1, hi: r });
+  grid(svg, 236, y0, A.Q, { col: QC, label: "Q", sub: "asks", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
+  grid(svg, 326, y0, A.K, { col: KC, label: "K", sub: "holds", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
   T(svg, "×", 415, y0 + 49, { fill: st >= 2 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
-  const scoreMat = st >= 4 ? A.scaled : A.raw;
-  grid(svg, 428, y0, scoreMat, { col: SC, on: st >= 2, hi: r,
+  const kScale = rv(4, 1.4);                                  // stage 5: the numbers shrink in place
+  const scoreMat = st >= 4 ? A.raw.map((row, i) => row.map((v, j) => lerp(v, A.scaled[i][j], kScale))) : A.raw;
+  const kScore = rv(2, 3.2), kMask = rv(3, 1.8);
+  const MASKED = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+  const masked = (i, j) => j > i && (st > 3 || (st === 3 && kMask * 6 > MASKED.findIndex(p => p[0] === i && p[1] === j)));
+  grid(svg, 428, y0, scoreMat, { col: SC, on: st >= 2, hi: r, reveal: kScore, glow: now(2) || now(3) || now(4),
     label: st >= 4 ? "scores ÷ √2" : "Q × Kᵀ scores", sub: "row asks · column is looked at",
-    cell: (i, j) => (st >= 3 && j > i) ? { fill: "#000000", text: "−∞", tcol: C.rose } : null });
+    cell: (i, j) => masked(i, j) ? { fill: "#000000", text: "−∞", tcol: C.rose } : null });
+  if (st === 2 && kScore < 1) {                               // show which Q row meets which K row for the cell being filled
+    const n = Math.min(15, Math.floor(kScore * 16)), qi = Math.floor(n / 4), kj = n % 4;
+    R(svg, 233, y0 + qi * 22 - 1, 82, 24, { rx: 4, stroke: "#ffffff", sw: 2 });
+    R(svg, 323, y0 + kj * 22 - 1, 82, 24, { rx: 4, stroke: "#ffffff", sw: 2 });
+    R(svg, 428 + kj * 38, y0 + qi * 22, 38, 22, { rx: 3, stroke: "#ffffff", sw: 2 });
+  }
   T(svg, "➔", 591, y0 + 49, { fill: st >= 5 ? C.text : C.dim, size: 12, anchor: "middle" });
-  grid(svg, 602, y0, A.W, { col: C.teal, label: "attention weights", sub: "each row sums to 100%", on: st >= 5, hi: r,
+  grid(svg, 602, y0, A.W, { col: C.teal, label: "attention weights", sub: "each row sums to 100%", on: st >= 5, hi: r, reveal: rv(5, 2), glow: now(5),
     fmt: v => `${Math.round(v * 100)}%`,
     cell: (i, j, v) => j > i ? { fill: "#000000", text: "" } : { fill: C.teal, op: (0.08 + 0.8 * v).toFixed(2), tcol: v > 0.5 ? "#06131a" : C.text } });
   T(svg, "×", 767, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
-  grid(svg, 780, y0, A.V, { col: VC, label: "V", sub: "hands over", on: on1, hi: r });
+  grid(svg, 780, y0, A.V, { col: VC, label: "V", sub: "hands over", on: on1, hi: r, reveal: rv(1, 1.2, 0.9), glow: now(1) });
   T(svg, "=", 867, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
-  grid(svg, 878, y0, A.out, { col: OC, label: "output", sub: "per token", on: st >= 6, hi: r });
+  grid(svg, 878, y0, A.out, { col: OC, label: "output", sub: "per token", on: st >= 6, hi: r, reveal: rv(6, 1.4, 0.8), glow: now(6) });
+  if (st === 6) { const k = (e * 0.7) % 1; Dot(svg, lerp(678, 916, k), y0 + r * 22 + 11, 4.5, C.teal); Dot(svg, lerp(818, 916, k), y0 + r * 22 + 11, 4, VC); }
   T(svg, "X feeds all three weight matrices", 470, bus - 5, { fill: on1 ? XC : C.dim, size: 9.4 });
 
   /* bottom: zoom on the chosen row, then W_O and the residual */
@@ -758,14 +780,16 @@ function drawAttention(svg) {
   T(svg, "W_Q, W_K: from a small fitting run, not typed by hand.", 34, 409, { fill: C.dim, size: 8.8, max: 262 });
 
   const on7 = st >= 7, on8 = st >= 8;
-  grid(svg, 326, yb, M.cat, { col: OC, label: "[ this head | head B ]", sub: `head B arrives in ${STEP("multihead").toLowerCase()}`, on: on7, hi: r });
+  grid(svg, 326, yb, M.cat, { col: OC, label: "[ this head | head B ]", sub: `head B arrives in ${STEP("multihead").toLowerCase()}`, on: on7, hi: r, reveal: rv(7, 1), glow: now(7) && e < 1.4 });
+  if (st === 7) { const k = (e * 0.6) % 1; Dot(svg, lerp(482, 566, k), yb + 44, 4.5, WOC); }
   L(svg, 482, yb + 44, 496, yb + 44, on7 ? WOC : C.line, 2);
   block(svg, 496, yb + 31, 56, 26, WOC, "W_O", on7);
   L(svg, 552, yb + 44, 566, yb + 44, on7 ? WOC : C.line, 2);
-  grid(svg, 570, yb, M.att, { col: WOC, label: "attention result", sub: "back to 4 numbers", on: on7, hi: r });
+  grid(svg, 570, yb, M.att, { col: WOC, label: "attention result", sub: "back to 4 numbers", on: on7, hi: r, reveal: rv(7, 1.2, 1.2), glow: now(7) && e >= 1.4 });
   el("circle", { cx: 742, cy: yb + 44, r: 10, fill: on8 ? C.amber : "#1c2847" }, svg);
   T(svg, "+", 742, yb + 48.5, { fill: on8 ? "#070c18" : C.muted, size: 14, bold: true, anchor: "middle" });
-  grid(svg, 766, yb, M.H1, { col: C.green, label: "X + attention result", sub: `goes on to ${STEP("block").toLowerCase()}`, on: on8, hi: r });
+  grid(svg, 766, yb, M.H1, { col: C.green, label: "X + attention result", sub: `goes on to ${STEP("block").toLowerCase()}`, on: on8, hi: r, reveal: rv(8, 1.4, 1.6), glow: now(8) });
+  if (st === 8) { const k = (e * 0.5) % 1; Dot(svg, lerp(722, 742, k * 2), yb + 44, 4, WOC); }
   Path(svg, `M 312 ${yb - 40} L 742 ${yb - 40} L 742 ${yb + 34}`, on8 ? C.blue : C.line, on8 ? 2 : 1.2, "6 4");
   T(svg, "residual connection: X itself (from before LayerNorm), added back", 320, yb - 45, { fill: on8 ? C.blue : C.dim, size: 9.4 });
   if (on8) Dot(svg, lerp(312, 742, (S.t * 0.5) % 1), yb - 40, 4.5, C.blue);
@@ -795,8 +819,8 @@ function drawMultiHead(svg) {
   card(502, "B", M.B, C.teal, r === 0 ? "“The” can only see itself" : `“${TOK[r]}” puts ${pct(Math.max(...M.B.W[r]), 0)} on “${topOf(M.B)}” — it looks at the word just before`);
 
   const yb = 232;
-  L(svg, 392, 208, 240, yb - 4, C.amber, 2); L(svg, 868, 208, 316, yb - 4, C.teal, 2);
-  if (flow < 0.5) { const k = flow / 0.5; Dot(svg, lerp(392, 240, k), lerp(208, yb - 4, k), 4.5, C.amber); Dot(svg, lerp(868, 316, k), lerp(208, yb - 4, k), 4.5, C.teal); }
+  L(svg, 360, 208, 240, yb - 4, C.amber, 2); L(svg, 836, 208, 316, yb - 4, C.teal, 2);
+  if (flow < 0.5) { const k = flow / 0.5; Dot(svg, lerp(360, 240, k), lerp(208, yb - 4, k), 4.5, C.amber); Dot(svg, lerp(836, 316, k), lerp(208, yb - 4, k), 4.5, C.teal); }
   grid(svg, 202, yb, M.cat, { col: OC, on: true, hi: r });
   T(svg, "② concatenate: [ A | B ]", 104, yb + 40, { fill: OC, size: 10.6, bold: true, anchor: "middle" });
   T(svg, "side by side", 104, yb + 55, { fill: C.dim, size: 9.4, anchor: "middle" });
@@ -1289,6 +1313,7 @@ function renderTabs() {
     bar.appendChild(b);
   });
 }
+let centreTab = true;
 function renderHeader() {
   const m = MODULES[S.mod], id = m.id;
   $("kicker").textContent = m.kicker;
@@ -1297,13 +1322,12 @@ function renderHeader() {
   $("step-count").textContent = `Step ${S.mod + 1} of ${N}`;
   $("svg").setAttribute("aria-label", `Diagram for step ${S.mod + 1}: ${m.title}`);
   const nextLbl = lastStep ? "↺ Start over" : `Next: ${MODULES[S.mod + 1].short} →`;
-  $("btn-next2").textContent = nextLbl; $("btn-next").textContent = lastStep ? "↺ Start over" : "Next →";
-  $("btn-next").setAttribute("aria-label", nextLbl);
-  $("btn-prev").disabled = $("btn-prev2").disabled = S.mod === 0;
+  $("btn-next2").textContent = nextLbl;
+  $("btn-prev2").disabled = S.mod === 0;
   const bar = $("tab-bar");
   document.querySelectorAll(".tab").forEach((b, i) => {
     b.classList.toggle("active", i === S.mod); b.classList.toggle("done", i < S.mod);
-    if (i === S.mod) { b.setAttribute("aria-current", "step"); if (bar.scrollWidth > bar.clientWidth + 2) bar.scrollLeft = b.offsetLeft - bar.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2; }
+    if (i === S.mod) { b.setAttribute("aria-current", "step"); if (centreTab && bar.scrollWidth > bar.clientWidth + 2) bar.scrollLeft = b.offsetLeft - bar.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2; }
     else b.removeAttribute("aria-current");
   });
   const evo = id === "job" && S.jobView === "evo";
@@ -1314,7 +1338,7 @@ function renderHeader() {
   const sb = $("subbar");
   const focusIdx = sb.contains(document.activeElement) ? Array.from(sb.querySelectorAll("button,input")).indexOf(document.activeElement) : -1;
   sb.textContent = "";
-  const again = () => renderHeader();
+  const again = () => { attKey = -1; renderHeader(); };
   const rowButtons = () => { sb.append("Follow:"); TOK.forEach((w, i) => sb.append(btn(w, i === S.row, () => { S.row = i; again(); }))); };
   if (id === "job") {
     sb.append(btn("The job", S.jobView === "job", () => { S.jobView = "job"; again(); }), btn("How we got here", S.jobView === "evo", () => { S.jobView = "evo"; again(); }));
@@ -1343,10 +1367,11 @@ function renderHeader() {
     sb.append(sp);
   }
   if (focusIdx >= 0) { const f = sb.querySelectorAll("button,input")[focusIdx]; if (f) f.focus(); }
+  centreTab = false;
 }
 function setMod(m, fromBottom) {
   const n = MODULES.length; S.mod = Math.max(0, Math.min(n - 1, m)); clockA = 0; clockF = 0;
-  $("viz").scrollLeft = 0; renderHeader(); updateViz();
+  attKey = -1; centreTab = true; $("viz").scrollLeft = 0; renderHeader(); updateViz();
   if (fromBottom) { const top = document.querySelector(".card").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 6); }
 }
 function nextMod(fromBottom) { setMod(S.mod === MODULES.length - 1 ? 0 : S.mod + 1, fromBottom); }
@@ -1378,8 +1403,6 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-$("btn-prev").addEventListener("click", () => setMod(S.mod - 1));
-$("btn-next").addEventListener("click", () => nextMod(false));
 $("btn-prev2").addEventListener("click", () => setMod(S.mod - 1, true));
 $("btn-next2").addEventListener("click", () => nextMod(true));
 $("viz").addEventListener("scroll", updateViz, { passive: true });
