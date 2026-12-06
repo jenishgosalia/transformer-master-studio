@@ -447,11 +447,12 @@ const fmt = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
 const numCol = v => v > 0.15 ? C.teal : v < -0.15 ? C.purple : C.muted;
 const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
 
-function drawVec(p, x, y, vec, label, col, names) {
+function drawVec(p, x, y, vec, label, col, names, n) {      // n: how many of the values are filled in yet (default all)
   R(p, x, y, 176, 34, { rx: 7, fill: "#111b36", stroke: col, sw: 1.6 });
   if (label) T(p, label, x + 88, y - 6, { fill: col, size: 10.8, bold: true, anchor: "middle", max: 205 });
   vec.forEach((v, i) => {
     const cx = x + 22 + i * 44;
+    if (n !== undefined && i >= n) { T(p, "·", cx, y + 21, { fill: C.dim, size: 12, bold: true, anchor: "middle" }); return; }
     T(p, fmt(v), cx, y + 21, { fill: numCol(v), size: 11.2, bold: true, anchor: "middle" });
     if (names) T(p, (Array.isArray(names) ? names : FEAT)[i], cx, y + 47, { fill: C.dim, size: 9, anchor: "middle" });
   });
@@ -935,8 +936,14 @@ function drawMultiHead(svg) {
 /* ====================================================================
    7 · REST OF THE BLOCK: LayerNorm, feed-forward, residual, ×N, final LayerNorm
    ==================================================================== */
+let blkKey = -1, blkT0 = 0;
 function drawBlock(svg) {
   const st = S.ffnStage, r = S.row, k = (S.t * 0.5) % 1, off = "#3a5085";
+  // time since this stage was opened: each stage plays its change once, then holds the result
+  if (st !== blkKey) { blkKey = st; blkT0 = S.t; }
+  const e = S.anim ? S.t - blkT0 : 99;
+  const cl = v => Math.max(0, Math.min(1, v));
+  const nv = (stage, dur, delay) => st > stage ? 4 : st === stage ? Math.floor(4 * cl((e - delay) / dur) + 1e-9) : 0;
   const lit = (a, col) => (st === a ? col : off);
   T(svg, `The second half of the block, for the row “${TOK[r]}”  ·  ${["1. Start from X + attention", "2. LayerNorm", "3. Expand and ReLU", "4. Compress", "5. Add back", "6. Repeat, then final LayerNorm"][st]}`, 490, 19, { size: 13, bold: true, anchor: "middle" });
 
@@ -944,37 +951,42 @@ function drawBlock(svg) {
   T(svg, "+", 220, 85, { fill: st === 0 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
   drawVec(svg, 238, 62, M.att[r], "attention result", lit(0, WOC), false);
   T(svg, "=", 432, 85, { fill: st === 0 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
-  drawVec(svg, 450, 62, M.H1[r], "row after attention", st <= 1 || st === 4 ? C.green : off, false);
+  drawVec(svg, 450, 62, M.H1[r], "row after attention", st <= 1 || st === 4 ? C.green : off, false, nv(0, 1, 0.9));
+  if (st === 0 && e < 1.1) { const q = cl(e / 0.9); Dot(svg, lerp(114, 538, q), 79, 5, XC); Dot(svg, lerp(326, 538, q), 79, 5, WOC); }
   L(svg, 626, 79, 718, 79, st === 1 ? C.rose : C.line, st === 1 ? 3 : 1.5);
   T(svg, "LayerNorm", 672, 72, { fill: st === 1 ? C.rose : C.dim, size: 9.6, bold: true, anchor: "middle" });
-  if (st === 1) Dot(svg, lerp(626, 718, k), 79, 5, C.rose);
-  if (st === 0) emptyVec(svg, 718, 62, "normalised row", off); else drawVec(svg, 718, 62, M.L2[r], "normalised row", st === 1 ? C.rose : off, false);
+  if (st === 1) Dot(svg, lerp(626, 718, cl(e / 0.8)), 79, 5, C.rose);
+  if (st === 0) emptyVec(svg, 718, 62, "normalised row", off); else drawVec(svg, 718, 62, M.L2[r], "normalised row", st === 1 ? C.rose : off, false, nv(1, 1, 0.8));
 
   Path(svg, "M 806 96 L 806 110 L 490 110 L 490 122", st >= 2 ? VC : C.line, st >= 2 ? 2.4 : 1.4);
   R(svg, 26, 122, 928, 198, { rx: 14, fill: "#0e162c", stroke: st >= 2 && st <= 3 ? VC + "aa" : "#253560", sw: 1.6 });
   T(svg, "Feed-forward:  max(0, row × W₁) × W₂   ·   max(0, …) is the ReLU: anything below 0 becomes 0   ·   toy 4 ➔ 8 ➔ 4, paper 512 ➔ 2048 ➔ 512", 490, 141, { fill: VC, size: 11.6, bold: true, anchor: "middle" });
   const zeroY = 228;
   L(svg, 55, zeroY, 925, zeroY, st === 2 ? C.rose : "#33477a", st === 2 ? 2 : 1.3, st === 2 ? "6 3" : undefined);
-  const sweepX = 55 + k * 870;
-  if (st === 2) L(svg, sweepX, 162, sweepX, 300, "rgba(251,113,133,0.7)", 2.2);
+  // stage 3 plays once: values arrive from the row above, bars grow (× W₁), then the ReLU line sweeps across and cuts the negatives
+  const arrive = st === 2 ? cl(e / 0.7) : 1, grow = st === 2 ? cl((e - 0.7) / 1.1) : 1, sw = st === 2 ? cl((e - 2.2) / 2.4) : 1;
+  const sweepX = 55 + sw * 870;
+  if (st === 2 && arrive < 1) { const q = along([[806, 96], [806, 110], [490, 110], [490, 122]], arrive); Dot(svg, q[0], q[1], 5, VC); }
+  if (st === 2 && sw > 0 && sw < 1) L(svg, sweepX, 162, sweepX, 296, "rgba(251,113,133,0.8)", 2.4);
+  if (st === 2) T(svg, grow < 1 ? "× W₁: 4 numbers become 8" : sw < 1 ? "ReLU: negatives are cut to 0" : "ReLU done: only the positive neurons pass on", 490, 312, { fill: sw > 0 ? C.rose : VC, size: 10.4, bold: true, anchor: "middle" });
   const active = [];
   M.pre[r].forEach((raw, i) => {
-    const bx = 95 + i * 112, neg = raw < 0, passed = st > 2 || (st === 2 && sweepX >= bx);
+    const bx = 95 + i * 112, neg = raw < 0, passed = st > 2 || (st === 2 && sw > 0 && sweepX >= bx);
     T(svg, `neuron ${i + 1}`, bx, 160, { fill: C.muted, size: 9.8, anchor: "middle" });
-    if (st < 2) { R(svg, bx - 17, zeroY - 26, 34, 52, { rx: 4, stroke: "#2a3b69", dash: "3 3" }); return; }
+    if (st < 2 || (st === 2 && arrive < 1)) { R(svg, bx - 17, zeroY - 26, 34, 52, { rx: 4, stroke: "#2a3b69", dash: "3 3" }); return; }
     if (neg) {
-      const full = Math.min(44, Math.abs(raw) * 16);
+      const full = Math.min(44, Math.abs(raw) * 16) * grow;
       R(svg, bx - 17, zeroY, 34, full, { rx: 4, stroke: C.rose + "66", dash: "3 2" });
       R(svg, bx - 17, zeroY, 34, passed ? 2 : full, { rx: 4, fill: C.rose });
-      T(svg, passed ? "cut to 0" : fmt(raw), bx, zeroY + full + 13, { fill: C.rose, size: 9.4, bold: true, anchor: "middle" });
+      T(svg, passed ? "cut to 0" : fmt(raw * grow), bx, zeroY + full + 13, { fill: C.rose, size: 9.4, bold: true, anchor: "middle" });
     } else {
-      const h = Math.min(50, raw * 16);
+      const h = Math.min(50, raw * 16) * grow;
       R(svg, bx - 17, zeroY - h, 34, h, { rx: 4, fill: VC });
-      T(svg, fmt(raw), bx, zeroY - h - 5, { size: 10, bold: true, anchor: "middle" });
+      T(svg, fmt(raw * grow), bx, zeroY - h - 5, { size: 10, bold: true, anchor: "middle" });
       if (raw > 0.01) active.push(bx);
     }
   });
-  T(svg, "W₁ and W₂ are fixed made-up numbers here; in a real model they are learned and the neurons have no tidy names.", 490, 312, { fill: C.dim, size: 9.2, anchor: "middle" });
+  if (st !== 2) T(svg, "W₁ and W₂ are fixed made-up numbers here; in a real model they are learned and the neurons have no tidy names.", 490, 312, { fill: C.dim, size: 9.2, anchor: "middle" });
 
   // bottom row: compress, add back, repeat, final LayerNorm
   if (st === 3 && active.length) {
@@ -983,19 +995,20 @@ function drawBlock(svg) {
     L(svg, 114, bus, 114, 356, VC, 2);
     active.forEach(bx => { L(svg, bx, zeroY + 3, bx, bus, VC, 1.6); const p = along([[bx, zeroY + 3], [bx, bus], [114, bus], [114, 356]], k); Dot(svg, p[0], p[1], 4, VC); });
   }
-  if (st >= 3) drawVec(svg, 26, 356, M.ff[r], "", st === 3 ? VC : off, false); else emptyVec(svg, 26, 356, "", off);
+  if (st >= 3) drawVec(svg, 26, 356, M.ff[r], "", st === 3 ? VC : off, false, nv(3, 1, 1.4)); else emptyVec(svg, 26, 356, "", off);
   T(svg, "feed-forward output (× W₂)", 114, 406, { fill: st === 3 ? VC : C.dim, size: 9.8, bold: true, anchor: "middle" });
   T(svg, "+", 220, 379, { fill: st === 4 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
   drawVec(svg, 238, 356, M.H1[r], "", st === 4 ? C.green : off, false);
   T(svg, "row after attention (residual)", 326, 406, { fill: st === 4 ? C.green : C.dim, size: 9.8, bold: true, anchor: "middle" });
   T(svg, "=", 432, 379, { fill: st === 4 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
-  if (st >= 4) drawVec(svg, 450, 356, M.H2[r], "", st === 4 ? C.amber : off, false); else emptyVec(svg, 450, 356, "", off);
+  if (st === 4 && e < 1.1) { const q = cl(e / 0.9); Dot(svg, lerp(114, 538, q), 373, 5, VC); Dot(svg, lerp(326, 538, q), 373, 5, C.green); }
+  if (st >= 4) drawVec(svg, 450, 356, M.H2[r], "", st === 4 ? C.amber : off, false, nv(4, 1, 0.9)); else emptyVec(svg, 450, 356, "", off);
   T(svg, "row leaving this block", 538, 406, { fill: st === 4 ? C.amber : C.dim, size: 9.8, bold: true, anchor: "middle" });
   L(svg, 626, 373, 718, 373, st === 5 ? C.rose : C.line, st === 5 ? 3 : 1.5);
   T(svg, "× N blocks", 672, 364, { fill: st === 5 ? C.rose : C.dim, size: 9.6, bold: true, anchor: "middle" });
   T(svg, "(toy: 1 · paper: 6)", 672, 388, { fill: C.dim, size: 8.8, anchor: "middle" });
-  if (st === 5) Dot(svg, lerp(626, 718, k), 373, 5, C.rose);
-  if (st >= 5) drawVec(svg, 718, 356, M.Hf[r], "", C.rose, false); else emptyVec(svg, 718, 356, "", off);
+  if (st === 5) Dot(svg, lerp(626, 718, cl(e / 0.8)), 373, 5, C.rose);
+  if (st >= 5) drawVec(svg, 718, 356, M.Hf[r], "", C.rose, false, nv(5, 1, 0.8)); else emptyVec(svg, 718, 356, "", off);
   T(svg, `final LayerNorm ➔ ${STEP("lmhead").toLowerCase()}`, 806, 406, { fill: st === 5 ? C.rose : C.dim, size: 9.8, bold: true, anchor: "middle" });
 }
 
@@ -1433,7 +1446,7 @@ function renderHeader() {
   const sb = $("subbar");
   const focusIdx = sb.contains(document.activeElement) ? Array.from(sb.querySelectorAll("button,input")).indexOf(document.activeElement) : -1;
   sb.textContent = "";
-  const again = () => { attKey = -1; renderHeader(); focusViz(); };
+  const again = () => { attKey = -1; blkKey = -1; renderHeader(); focusViz(); };
   // steps 4-6 share one control row: [Text so far: tokens] then [Stage / Size], always in the same place
   const group = (label, cls) => { const g = document.createElement("span"); g.className = "grp " + cls; const l = document.createElement("span"); l.className = "grp-lbl"; l.textContent = label; g.append(l); sb.append(g); return g; };
   const rowButtons = () => { const g = group("Text so far:", "g-tok"); TOK.forEach((w, i) => { const b = btn(w, i === S.row, () => { S.row = i; again(); }); if (i > S.row) { b.classList.add("future"); b.title = "Not produced yet. Click to extend the text to here."; } else if (i < S.row) b.classList.add("past"); g.append(b); }); };
@@ -1469,7 +1482,7 @@ function renderHeader() {
 }
 function setMod(m, fromBottom) {
   const n = MODULES.length; S.mod = Math.max(0, Math.min(n - 1, m)); clockA = 0; clockF = 0;
-  attKey = -1; centreTab = true; $("viz").scrollLeft = 0; renderHeader(); updateViz(); focusViz();
+  attKey = -1; blkKey = -1; centreTab = true; $("viz").scrollLeft = 0; renderHeader(); updateViz(); focusViz();
   if (fromBottom) { const top = document.querySelector(".card").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 6); }
 }
 function nextMod(fromBottom) { setMod(S.mod === MODULES.length - 1 ? 0 : S.mod + 1, fromBottom); }
