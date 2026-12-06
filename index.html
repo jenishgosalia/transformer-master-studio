@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Transformer Master Studio: Attention Is All You Need, step by step</title>
 <meta name="description" content="Step through a live toy transformer: embeddings, attention, multi-head, feed-forward and the LM head, predicting the next token one stage at a time." />
 <meta name="theme-color" content="#070c18" />
@@ -83,8 +83,7 @@
   .viz { background: #080d1b; border: 1px solid #1d2b4f; border-radius: 10px; padding: 6px; overflow-x: auto; }
   .viz-wrap { position: relative; }
   /* pinch-zoom belongs to the diagram only: the browser's own page zoom is off, and the diagram handles two-finger pinches itself */
-  html { touch-action: pan-x pan-y; }
-  .viz { touch-action: pan-x pan-y; }
+  html, body, .viz, svg { touch-action: pan-x pan-y; }
   svg { width: 100%; height: auto; display: block; user-select: none; }
   @media (max-width: 700px) { svg { min-width: 760px; } }
   @media (pointer: coarse) and (max-width: 950px) { svg { min-width: 1060px; } }
@@ -114,7 +113,9 @@
   .credit { margin-top: 8px; font-size: 0.7rem; color: #7f90b8; text-align: center; line-height: 1.35; }
   .credit a { color: var(--muted); }
   .zoom-btn { display: none; position: absolute; left: 8px; bottom: 8px; z-index: 2; background: rgba(15,23,42,0.92); }
-  .viz-wrap.pannable .zoom-btn, .viz-wrap.fitted .zoom-btn { display: inline-block; }
+  .viz-wrap.pannable .zoom-btn, .viz-wrap.fitted .zoom-btn, .viz-wrap.zoomed .zoom-btn { display: inline-block; }
+  .viz-wrap.zoomed .viz { overflow: auto !important; }
+  .viz-wrap.zoomed svg { flex: none; }
   .viz-wrap.fitted svg { min-width: 0 !important; }
 
   .side-arrow { display: none; }
@@ -147,6 +148,12 @@
     .tabrow { flex: 0 0 auto; margin-bottom: 6px; }
     .tab { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 4px; min-height: 34px; text-align: left; }
     .tab b { display: inline; }
+    .tabrow .tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .tab.off { display: none; }
+    .tab { font-size: 0.74rem; } .tab b { font-size: 0.8rem; }
+    .jump { display: block; flex: 0 0 190px; }
+    .jump select { min-height: 34px; height: 100%; padding: 4px 8px; font-size: 0.78rem; }
+    .jump .prog { display: none; }
     .main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     .why-box, .gpt-box { flex: 0 0 auto; margin: 0 0 6px; min-height: calc(2.7em + 14px); }
     .why-box { min-height: calc(4.05em + 14px); }   /* room for 3 lines, so the controls under it never move between steps */
@@ -1409,11 +1416,12 @@ function renderHeader() {
   $("side-next-lbl").textContent = lastStep ? "Start over" : `Next: ${MODULES[S.mod + 1].short}`;
   $("side-next").firstChild.textContent = lastStep ? "↺" : "›";
   $("side-prev-lbl").textContent = S.mod === 0 ? "Back" : `Back: ${MODULES[S.mod - 1].short}`;
-  const bar = $("tab-bar");
+  const bar = $("tab-bar"), winLo = Math.max(0, Math.min(N - 7, S.mod - 3));
   $("step-select").value = S.mod;
   Array.from($("prog").children).forEach((d, i) => { d.className = i < S.mod ? "done" : i === S.mod ? "cur" : ""; });
   document.querySelectorAll(".tab").forEach((b, i) => {
     b.classList.toggle("active", i === S.mod); b.classList.toggle("done", i < S.mod);
+    b.classList.toggle("off", i < winLo || i > winLo + 6);
     if (i === S.mod) { b.setAttribute("aria-current", "step"); if (centreTab && bar.scrollWidth > bar.clientWidth + 2) bar.scrollLeft = b.offsetLeft - bar.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2; }
     else b.removeAttribute("aria-current");
   });
@@ -1505,7 +1513,12 @@ $("btn-prev").addEventListener("click", () => setMod(S.mod - 1));
 $("side-prev").addEventListener("click", () => setMod(S.mod - 1));
 $("side-next").addEventListener("click", () => nextMod(false));
 $("btn-next").addEventListener("click", () => nextMod(false));
-$("btn-zoom").addEventListener("click", () => { const w = $("viz-wrap"), fit = !w.classList.contains("fitted"); w.classList.toggle("fitted", fit); $("svg").style.width = $("svg").style.minWidth = ""; $("btn-zoom").textContent = fit ? "🔍 Zoom in" : "⤢ Whole diagram"; $("viz").scrollLeft = 0; updateViz(); focusViz(); });
+$("btn-zoom").addEventListener("click", () => {
+  const w = $("viz-wrap");
+  if (w.classList.contains("zoomed")) { resetZoom(); return; }
+  const fit = !w.classList.contains("fitted"); w.classList.toggle("fitted", fit);
+  $("btn-zoom").textContent = fit ? "🔍 Zoom in" : "⤢ Whole diagram"; $("viz").scrollLeft = 0; updateViz(); focusViz();
+});
 $("btn-prev2").addEventListener("click", () => setMod(S.mod - 1, true));
 $("btn-next2").addEventListener("click", () => nextMod(true));
 $("viz").addEventListener("scroll", updateViz, { passive: true });
@@ -1521,27 +1534,52 @@ const hitAt = e => {
 };
 $("svg").addEventListener("click", e => { const hit = hitAt(e); if (hit) setMod(hit.mod); });
 $("svg").addEventListener("pointermove", e => { $("svg").style.cursor = hitAt(e) ? "pointer" : ""; });
-// touch: two-finger pinch zooms the diagram only (scrolling layout; the one-window laptop layout already fits it)
+// Zoom belongs to the diagram only: pinch (touch), trackpad pinch / Ctrl+wheel (laptop) and Safari gestures all resize
+// the drawing inside its own box. The page itself never zooms.
+function baseW() { const v = $("viz"), svg = $("svg"), keepW = svg.style.width, keepH = svg.style.height, keepM = svg.style.minWidth; svg.style.width = svg.style.height = svg.style.minWidth = ""; $("viz-wrap").classList.remove("zoomed"); const fitLayout = getComputedStyle(v).overflowX === "hidden"; const w = fitLayout ? Math.min(v.clientWidth - 12, (v.clientHeight - 12) * 980 / 430) : v.clientWidth - 12; svg.style.width = keepW; svg.style.height = keepH; svg.style.minWidth = keepM; if (keepW) $("viz-wrap").classList.add("zoomed"); return [w, fitLayout]; }
+function setZoom(w, ax, ay, fx, fy) {          // w: drawing width in px; (ax, ay): anchor inside the box; (fx, fy): the drawing fraction under it
+  const v = $("viz"), svg = $("svg"), wrap = $("viz-wrap"), [min, fitLayout] = baseW();
+  w = Math.max(min, Math.min(3200, w));
+  wrap.classList.remove("fitted");
+  if (w <= min + 1 && fitLayout) { resetZoom(); return; }
+  wrap.classList.add("zoomed");
+  svg.style.minWidth = "0"; svg.style.width = w + "px"; svg.style.height = (w * 430 / 980) + "px";
+  v.scrollLeft = fx * w - ax; v.scrollTop = fy * (w * 430 / 980) - ay;
+  $("btn-zoom").textContent = "⤢ Reset zoom";
+  updateViz();
+}
+function resetZoom() { const svg = $("svg"); svg.style.width = svg.style.height = svg.style.minWidth = ""; $("viz-wrap").classList.remove("zoomed", "fitted"); $("viz").scrollLeft = $("viz").scrollTop = 0; $("btn-zoom").textContent = "⤢ Whole diagram"; updateViz(); }
 {
-  const v = $("viz"), svg = $("svg"); let d0 = 0, w0 = 0, fx = 0;
+  const v = $("viz"), svg = $("svg"); let d0 = 0, w0 = 0, fx = 0, fy = 0, g0 = 0;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  const midX = t => (t[0].clientX + t[1].clientX) / 2 - v.getBoundingClientRect().left;
+  const anchor = (cx, cy) => { const b = v.getBoundingClientRect(), r = svg.getBoundingClientRect(); return [cx - b.left, cy - b.top, (cx - r.left) / r.width, (cy - r.top) / r.height]; };
+  const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
   v.addEventListener("touchstart", e => {
-    if (e.touches.length !== 2 || getComputedStyle(v).overflowX === "hidden") { d0 = 0; return; }
-    d0 = dist(e.touches); w0 = svg.getBoundingClientRect().width; fx = (midX(e.touches) + v.scrollLeft) / w0;
+    if (e.touches.length !== 2) { d0 = 0; return; }
+    d0 = dist(e.touches); w0 = svg.getBoundingClientRect().width; const a = anchor(...mid(e.touches)); fx = a[2]; fy = a[3];
   }, { passive: true });
   v.addEventListener("touchmove", e => {
     if (!d0 || e.touches.length !== 2) return;
     e.preventDefault();
-    const w = Math.max(v.clientWidth - 12, Math.min(2600, w0 * dist(e.touches) / d0));
-    $("viz-wrap").classList.remove("fitted"); $("btn-zoom").textContent = "⤢ Whole diagram";
-    svg.style.minWidth = "0"; svg.style.width = w + "px";
-    v.scrollLeft = fx * w - midX(e.touches);
-    updateViz();
+    const a = anchor(...mid(e.touches));
+    setZoom(w0 * dist(e.touches) / d0, a[0], a[1], fx, fy);
   }, { passive: false });
   v.addEventListener("touchend", () => { d0 = 0; }, { passive: true });
-  // iOS Safari: stop its own page pinch everywhere
-  ["gesturestart", "gesturechange"].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  // any other two-finger move would zoom the whole page: block it
+  document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+  // laptop trackpad pinch and Ctrl/Cmd + wheel arrive as wheel events with ctrlKey
+  document.addEventListener("wheel", e => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    if (!v.contains(e.target)) return;
+    const a = anchor(e.clientX, e.clientY), w = svg.getBoundingClientRect().width;
+    setZoom(w * Math.exp(Math.max(-0.25, Math.min(0.25, -e.deltaY * 0.01))), a[0], a[1], a[2], a[3]);
+  }, { passive: false });
+  // Safari (Mac trackpad, iOS): its own gesture events
+  document.addEventListener("gesturestart", e => { e.preventDefault(); g0 = v.contains(e.target) && !d0 ? svg.getBoundingClientRect().width : 0; }, { passive: false });
+  document.addEventListener("gesturechange", e => { e.preventDefault(); if (!g0 || d0) return; const a = anchor(e.clientX, e.clientY); setZoom(g0 * e.scale, a[0], a[1], a[2], a[3]); }, { passive: false });
+  document.addEventListener("gestureend", e => { e.preventDefault(); g0 = 0; }, { passive: false });
+  svg.addEventListener("dblclick", () => { if ($("viz-wrap").classList.contains("zoomed")) resetZoom(); });
 }
 // touch: a sideways swipe on the text cards or the title changes step. Not on the diagram (that pans) or the controls.
 {
