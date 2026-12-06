@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transformer Master Studio v7</title>
+<style>
+  :root {
+    --bg: #070c18; --panel: #0f172a; --panel2: #16203a; --border: #25345c;
+    --text: #eef3ff; --muted: #94a3c8; --teal: #2dd4bf; --amber: #fbbf24;
+    --rose: #fb7185; --blue: #60a5fa; --purple: #c084fc; --green: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #152348 0%, var(--bg) 60%) fixed var(--bg);
+    color: var(--text);
+    padding: 10px 12px 18px;
+  }
+  .app { max-width: 1120px; margin: 0 auto; }
+
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .brand h1 { margin: 0; font-size: 1.22rem; letter-spacing: -0.02em; }
+  .brand span { color: var(--muted); font-size: 0.78rem; }
+  .top-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .switch { display: inline-flex; background: var(--panel2); border: 1px solid var(--border); border-radius: 999px; padding: 2px; gap: 3px; }
+  .sw-btn { border: none; background: transparent; color: var(--muted); padding: 5px 11px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 0.78rem; cursor: pointer; }
+  .sw-btn.dog { background: rgba(45,212,191,0.22); color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); }
+  .sw-btn.cat { background: rgba(192,132,252,0.24); color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+
+  button.ctrl { background: #1f2f58; color: var(--text); border: 1px solid #3a518f; padding: 5px 10px; border-radius: 7px; font: inherit; font-weight: 600; font-size: 0.78rem; cursor: pointer; }
+  button.ctrl:hover { background: #2b4077; }
+  button.ctrl.primary { background: #0f766e; border-color: var(--teal); min-width: 84px; }
+  button.ctrl.on { background: #2563eb; border-color: #60a5fa; }
+  button.ctrl.sm { padding: 3px 8px; }
+  button:focus-visible, .tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; margin-bottom: 8px; }
+  @media (max-width: 980px) { .tabs { grid-template-columns: repeat(4, 1fr); } }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+  .tab:hover { border-color: #4661a8; color: var(--text); }
+  .tab.active { background: linear-gradient(135deg, rgba(45,212,191,0.22), rgba(96,165,250,0.18)); border-color: var(--teal); color: var(--text); }
+  .tab.done { border-color: #2c5e63; }
+  .tab b { display: block; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--teal); }
+
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
+  .stage-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin-bottom: 8px; padding: 6px 10px; background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; min-height: 42px; }
+  .stage-title { font-size: 0.95rem; font-weight: 700; }
+  .stage-kicker { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber); margin-right: 8px; }
+  .sub-ctrls { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+  .sub-ctrls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .sub-ctrls input { accent-color: var(--teal); cursor: pointer; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--teal); }
+
+  .viz { background: #080d1b; border: 1px solid #1d2b4f; border-radius: 10px; padding: 6px; overflow-x: auto; }
+  svg { width: 100%; height: auto; display: block; min-width: 760px; user-select: none; }
+  svg text { pointer-events: none; }
+
+  .inspector { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; margin-top: 8px; }
+  @media (max-width: 820px) { .inspector { grid-template-columns: 1fr; } }
+  .ins-box { border-radius: 9px; padding: 8px 11px; font-size: 0.82rem; line-height: 1.4; }
+  .why-box { background: rgba(45,212,191,0.08); border: 1px solid rgba(45,212,191,0.3); }
+  .gpt-box { background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.3); }
+  .ins-lbl { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 6px; }
+
+  .foot { margin-top: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; color: #7f90b8; padding: 0 2px; }
+  .foot b { color: var(--muted); }
+  .credit { margin-top: 8px; font-size: 0.72rem; color: #7f90b8; text-align: center; }
+  .credit a { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="top">
+    <div class="brand">
+      <h1>Transformer Master Studio</h1>
+      <span>A live toy model predicting the next token after <b>"The class was about ___"</b></span>
+    </div>
+    <div class="top-right">
+      <button class="ctrl" id="btn-prev" type="button" title="Previous step (Left Arrow)" aria-label="Previous step">←</button>
+      <button class="ctrl primary" id="btn-anim" type="button" title="Pause / play (Space)">⏸ Pause</button>
+      <button class="ctrl" id="btn-next" type="button" title="Next step (Right Arrow)" aria-label="Next step">→</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tab-bar"></div>
+
+  <div class="card">
+    <div class="stage-bar">
+      <div><span class="stage-kicker" id="kicker"></span><span class="stage-title" id="mtitle"></span></div>
+      <div class="sub-ctrls" id="subbar"></div>
+    </div>
+
+    <div class="viz">
+      <svg id="svg" viewBox="0 0 980 430" role="img" aria-label="Animated diagram of the current Transformer step"></svg>
+    </div>
+
+    <div class="inspector">
+      <div class="ins-box why-box"><span class="ins-lbl" style="color:var(--teal)">💡 Why this exists:</span><span id="why-txt"></span></div>
+      <div class="ins-box gpt-box"><span class="ins-lbl" style="color:var(--purple)">📄 In the 2017 paper:</span><span id="gpt-txt"></span></div>
+    </div>
+
+    <div class="foot">
+      <div><span id="step-count"></span> · Keys: <b>← / →</b> step · <b>Space</b> pause/play</div>
+      <div>Toy size: every token is 4 numbers; 2 heads; 1 block. <span class="mono">Coloured blocks = learned weights · numbers = what they produce</span></div>
+    </div>
+  </div>
+  <div class="credit">Follows the order and example of <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf">Stanford CS329Z Lecture 2, “LLMs for Builders”</a> (Yang, Ryan, Yang) to explain <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., “Attention Is All You Need” (2017)</a>. The next-token odds for “The class was about” are copied from its slides; every other number is computed by this page's toy model, whose weights are small hand-set or pre-fitted values, not a trained language model.</div>
+</div>
+
+<script>
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const C = { text: "#eef3ff", muted: "#94a3c8", dim: "#64748b", teal: "#2dd4bf", amber: "#fbbf24", rose: "#fb7185", blue: "#60a5fa", purple: "#c084fc", green: "#4ade80", line: "#283966" };
+// the lecture's colour roles
+const QC = "#ffb000", KC = "#ef4444", VC = "#38a8ff", SC = "#fb923c", OC = "#c08457", WOC = "#ff4fa3", XC = "#cbd5f5";
+
+/* ---------------- state ---------------- */
+const S = {
+  mod: 0, anim: true, t: 0,
+  jobView: "job",                   // step 1: the job vs how the designs evolved
+  pick: "greedy", temp: 1,          // sample
+  row: 3,                           // attention / multi-head: which token's row to follow
+  buildStep: 0, buildAuto: true,    // attention build stage
+  tier: 0,                          // multi-head: toy vs 2017 paper
+  ffnStage: 0, ffnAuto: true,       // rest of the block
+  pRight: 0.0124,                   // loss: odds given to the right token
+  genMode: 1                        // generate: 0 prefill, 1 decode, 2 insert at the front
+};
+let clockA = 0, clockF = 0;
+let hot = [];
+
+/* ---------------- lecture data (copied from the slides) ---------------- */
+const TOK = ["The", "class", "was", "about"];
+const GEN = ["to", "begin", "."];
+const NEXT = [["to", 0.3171], ["as", 0.0491], ["the", 0.036], ["a", 0.033], ["two", 0.0147], ["how", 0.0124], ["getting", 0.0101], ["three", 0.01], ["time", 0.0091], ["“", 0.0081]];
+const OTHER = 1 - NEXT.reduce((a, b) => a + b[1], 0);           // everything not on the slide
+const VOCAB = NEXT.concat([["(all other tokens)", OTHER]]);
+const NEXT2 = [["be", 0.1501], ["begin", 0.0855], ["go", 0.0627], ["start", 0.0496], ["get", 0.039]];
+
+/* ---------------- toy model: decoder-only, d_model 4, 2 heads of d_k 2, 1 block ---------------- */
+const FEAT = ["Thing", "Time", "Link", "Start"];
+const EMB = {
+  "The":   [0.1, 0.0, 0.2, 1.0], "class": [1.0, 0.1, 0.0, 0.1], "was": [0.1, 1.0, 0.3, 0.0], "about": [0.2, 0.1, 1.0, 0.0],
+  "to":    [0.1, 0.3, 0.9, 0.0], "begin": [0.3, 1.0, 0.1, 0.0], ".":   [0.0, 0.0, 0.2, 0.3]
+};
+// W_Q and W_K were found by a small offline fitting run (so head A looks for the subject, head B for the word just before).
+const HEADS = {
+  A: { WQ: [[-1.5, -0.5], [-0.7, -0.6], [-2.0, -0.3], [4.3, 1.5]], WK: [[4.1, 1.5], [-2.6, -0.7], [-0.2, -0.5], [-1.3, -0.2]], WV: [[0.9, 0.1], [0.2, 0.8], [-0.3, 0.4], [0.1, -0.5]] },
+  B: { WQ: [[0.5, -0.4], [0.2, 0.8], [-0.4, -0.4], [-0.3, 0.0]], WK: [[-0.2, 0.7], [-0.4, -0.6], [0.0, -0.2], [0.5, 0.0]], WV: [[0.3, -0.6], [0.7, 0.2], [0.5, 0.6], [-0.4, 0.3]] }
+};
+const WO = [[0.8, 0.1, -0.2, 0.0], [0.1, 0.7, 0.2, -0.1], [-0.2, 0.3, 0.8, 0.1], [0.0, -0.1, 0.2, 0.9]];
+const W1 = [0, 1, 2, 3].map(i => [0, 1, 2, 3, 4, 5, 6, 7].map(j => Math.round(Math.sin((i + 1) * (j + 2) * 1.7) * 12) / 10));
+const W2 = [0, 1, 2, 3, 4, 5, 6, 7].map(j => [0, 1, 2, 3].map(i => Math.round(Math.cos((j + 1) * (i + 3) * 1.3) * 5) / 10));
+
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const mul = (A, B) => A.map(r => B[0].map((_, c) => r.reduce((s, v, k) => s + v * B[k][c], 0)));
+function softmax(arr) {
+  const m = Math.max(...arr), ex = arr.map(v => Math.exp(v - m)), s = ex.reduce((a, b) => a + b, 0);
+  return ex.map(v => v / s);
+}
+function lnRow(v) {
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const std = Math.sqrt(v.reduce((a, b) => a + (b - mean) ** 2, 0) / v.length + 1e-5);
+  return v.map(x => (x - mean) / std);
+}
+const peVec = p => [Math.sin(p), Math.cos(p), Math.sin(p / 100), Math.cos(p / 100)];   // the paper's formula with d_model = 4
+
+function forward(tokens) {
+  const n = tokens.length;
+  const emb = tokens.map(w => EMB[w]), pe = tokens.map((_, i) => peVec(i));
+  const X = emb.map((e, i) => e.map((v, d) => 2 * v + pe[i][d]));              // ×√d_model (paper §3.4) + position
+  const L1 = X.map(lnRow);
+  const head = h => {
+    const Q = mul(L1, h.WQ), K = mul(L1, h.WK), V = mul(L1, h.WV);
+    const raw = Q.map(q => K.map(k => dot(q, k)));
+    const scaled = raw.map(r => r.map(v => v / Math.SQRT2));
+    const W = scaled.map((r, i) => softmax(r.map((v, j) => j > i ? -Infinity : v)));
+    return { Q, K, V, raw, scaled, W, out: mul(W, V) };
+  };
+  const A = head(HEADS.A), B = head(HEADS.B);
+  const cat = A.out.map((r, i) => r.concat(B.out[i]));
+  const att = mul(cat, WO);
+  const H1 = X.map((r, i) => r.map((v, d) => v + att[i][d]));
+  const L2 = H1.map(lnRow);
+  const pre = mul(L2, W1), post = pre.map(r => r.map(v => Math.max(0, v)));
+  const ff = mul(post, W2);
+  const H2 = H1.map((r, i) => r.map((v, d) => v + ff[i][d]));
+  const Hf = H2.map(lnRow);
+  return { n, emb, pe, X, L1, A, B, cat, att, H1, L2, pre, post, ff, H2, Hf };
+}
+const M = forward(TOK);
+// LM head: 11 rows × 4. Fitted so that this toy's final vector reproduces the odds printed on the lecture's slide.
+const zLast = M.Hf[3], zz = dot(zLast, zLast);
+const WLM = VOCAB.map(([, p], i) => {
+  const o = [0, 1, 2, 3].map(d => Math.sin((i + 1) * (d + 1) * 2.3) * 0.6), proj = dot(o, zLast) / zz;
+  return zLast.map((z, d) => Math.log(p) * z / zz + o[d] - proj * z);
+});
+M.logits = WLM.map(w => dot(w, zLast));
+M.probs = softmax(M.logits);
+const M7 = forward(TOK.concat(GEN));   // used by the linear-attention step
+
+/* ---------------- copy ---------------- */
+const BUILD_CAP = [
+  "1 · LayerNorm: steady each row of X before using it",
+  "2 · Three learned matrices turn it into Q (what I need), K (what I hold) and V (what I hand over)",
+  "3 · Q × Kᵀ: every token scored against every token, in a single multiply",
+  "4 · Causal mask: a token may not look at anything that comes after it",
+  "5 · ÷ √d_k: shrink the scores (here ÷ √2)",
+  "6 · Softmax: each row becomes shares that add up to 100%",
+  "7 · Weights × V: every token collects its own blend of the tokens it may see",
+  "8 · W_O: project back to the model's width of 4 numbers",
+  "9 · Residual connection: add the original X back"
+];
+const BUILD_WHY = [
+  "LayerNorm rescales each row to average 0 and spread 1, so no token's numbers are wildly bigger than another's before they are compared.",
+  "One vector cannot be question, label and payload at once. Three separate learned matrices let a token ask for one thing while offering another. The blocks are weights (the same for every sentence); the numbers they produce change with the input.",
+  "One table holds every token's question against every token's label. Nothing waits for anything else, which is why a GPU can do it in one pass.",
+  "Without the mask, the guess for the word after “The” would already be built from “class”. Hiding the future makes training match real writing, where the next word does not exist yet.",
+  "With many numbers per token the scores get large, softmax then gives one token nearly everything, and learning stalls. Dividing keeps them in a workable range.",
+  "Softmax turns a row of scores into an attention budget: how much of each visible token this token will take in.",
+  "This is where information actually moves between tokens: each row leaves carrying a weighted mix of the others' V.",
+  "Q, K and V are narrower than the model (2 numbers here, not 4). W_O is the matrix multiply that brings the result back to full width so the next layer can use it.",
+  "Adding X back means attention only has to learn a correction, and gives training a straight path through many stacked layers."
+];
+const FFN_WHY = [
+  "The block's second half starts from what attention produced: the original row plus what it gathered from other tokens.",
+  "Same LayerNorm as before attention: rescale the row so the next matrices see steady numbers.",
+  "Attention only mixes tokens. Expanding to more numbers and zeroing the negatives (ReLU) is what lets the model switch features on and off for each token on its own.",
+  "The second matrix squeezes back to 4 numbers so the row has the shape every other part expects.",
+  "A second residual connection: the feed-forward result is added to the row, not swapped for it.",
+  "Stacking is what makes it deep: each block refines the same table. One last LayerNorm steadies it before it is turned into odds."
+];
+const GEN_WHY = [
+  "Your whole prompt already exists, so all of its tokens go through the stack in one pass. This is the same parallel pass used in training.",
+  "A new token needs only its own row: its Query looks at the stored Keys and Values of everything before it. Those never change, so they are kept and everything else is thrown away.",
+  "Each stored row was computed from a token plus its position. Put one word at the front and every position shifts, so every row is stale. That is why you append to a context and never prepend."
+];
+
+const MODULES = [
+  { id: "job", phase: "JOB", short: "Job + Why", kicker: "What is a language model", title: "One question, asked over and over: what token comes next?",
+    why: "Every design on the next view (n-grams, RNN, CNN, Transformer) exists to compute this one list: the odds of each possible next token. They differ in how much of the earlier text they can use; attention is the method that lets every token use all of it. Open “How we got here” to compare them.",
+    paper: "This is the paper everything here comes from. Its claim: these odds can be computed with attention alone, with no recurrence and no convolution, and train faster and score better (abstract, §1). Its model writes one token at a time, each conditioned on those before (§3)." },
+  { id: "map", phase: "MAP", short: "The Stack", kicker: "Paper Fig. 1 · decoder-only", title: "The whole model, bottom to top — click a block to zoom in",
+    why: "This is the paper's figure cut down to the half that modern language models keep: a decoder-only stack. Every block here is one of the next steps.",
+    paper: "Figure 1 has two stacks. An encoder reads the source sentence; the decoder shown here writes the translation and has one extra sub-layer, cross-attention, to look at the encoder's output (§3.1, §3.2.3)." },
+  { id: "embed", phase: "INPUT", short: "Embed + Position", kicker: "Paper §3.4, §3.5", title: "Tokens become rows of numbers, stamped with their position",
+    why: "Nothing later in the stack knows word order by itself. The mask leaks a little ordering, but too little for a model to use, so each row is stamped with where it sits before anything else happens.",
+    paper: "§3.5 uses fixed sine and cosine waves of different lengths, sin(pos / 10000^(2i/d)). §3.4 also multiplies the embedding by √d_model first; simpler descriptions just add a position embedding." },
+  { id: "attention", phase: "ATTENTION", short: "Attention", kicker: "Paper §3.2.1", title: "The attention layer, built one stage at a time",
+    why: "", paper: "§3.2.1 is exactly this formula: softmax(Q·Kᵀ / √d_k)·V. Two differences from the picture here: the paper applies LayerNorm after the residual add (§3.1), and masks only in the decoder (§3.2.3)." },
+  { id: "multihead", phase: "ATTENTION", short: "Multi-Head", kicker: "Paper §3.2.2", title: "Several heads at once: stack, concatenate, project",
+    why: "One attention pass gives each token a single blend. Running several heads side by side lets the same token gather different things at once; here one head finds the subject and the other the word just before.",
+    paper: "§3.2.2: h = 8 heads, each with d_k = d_v = 512 ÷ 8 = 64, so the total cost is about the same as one full-width head. Every head reads the whole 512-number vector and projects it down." },
+  { id: "block", phase: "BLOCK", short: "Feed-Forward", kicker: "Paper §3.1, §3.3", title: "The rest of the block: LayerNorm, feed-forward, add back, repeat",
+    why: "", paper: "§3.3: two matrices with a ReLU between, 512 → 2048 → 512, applied to every position separately. §3.1: N = 6 blocks. The paper normalises after each add (“Add & Norm”); most later models normalise before." },
+  { id: "lmhead", phase: "OUTPUT", short: "LM Head", kicker: "Paper §3.4", title: "From the final vector to odds over the vocabulary",
+    why: "The stack works in 4 numbers per token (512 in the paper), but the answer must be one score per vocabulary entry. The LM head is the matrix that goes from the model's width to the size of the vocabulary.",
+    paper: "§3.4 calls this the linear layer before the softmax, and reuses the embedding table as its weights (“tied” weights). Here the LM head is its own matrix." },
+  { id: "family", phase: "WHOLE", short: "The Family", kicker: "Paper Table 3 · later models", title: "Steps 3–7 stacked are the Transformer. Here is what later models changed",
+    why: "Steps 3 to 7 are the parts; stacked, they are the Transformer. Seeing which parts later models swapped shows what in the 2017 design was essential (attention plus feed-forward blocks with residual connections) and what was a detail.",
+    paper: "The first row is the paper's base model (Table 3): 6 encoder and 6 decoder layers, 512 numbers per token, 8 heads, sine-wave positions (§3.5), LayerNorm after each add (§3.1) and ReLU in the feed-forward layer (§3.3)." },
+  { id: "sample", phase: "SAMPLE", short: "Sampling", kicker: "Decoding strategies", title: "From a list of odds to an actual word",
+    why: "The model never outputs a word, only odds. Greedy always takes the top one; top-k, top-p and temperature trade predictability for variety. Lower temperature suits maths and code, higher suits creative writing.",
+    paper: "The paper used none of these. It used beam search with 4 beams (§6.1): keep several partial sentences alive and choose the best later. That costs more time and memory." },
+  { id: "why", phase: "WHY", short: "Why it won", kicker: "Paper Table 1, Table 2", title: "Attention vs recurrence: one pass instead of n steps",
+    why: "“Sequential operations” means how many steps must wait for the one before. A recurrent network needs each token's result before starting the next; attention fills its whole table in one pass, so training spreads across GPUs.",
+    paper: "Table 1 also lists convolution and maximum path length, which are left out here. Table 2's task was translation, scored in BLEU; the paper's big model had 213M parameters and trained in 3.5 days on 8 GPUs." },
+  { id: "train", phase: "TRAIN", short: "Loss", kicker: "Loss · paper §5", title: "How it learns: lower the loss on the token that really came next",
+    why: "The weights start random, so the first odds are nonsense. The loss is large when the true next token got low odds; training nudges every weight to shrink it, at every position of every text at once.",
+    paper: "§5 adds further details: label smoothing of 0.1 (aim slightly below 100%), a warm-up learning rate for 4,000 steps, the Adam optimiser, and dropout of 0.1." },
+  { id: "generate", phase: "GENERATE", short: "Prefill + Decode", kicker: "Inference", title: "Running it: prompt in one pass, then one token at a time",
+    why: "", paper: "§3 says the decoder feeds each token it writes back in as input. Storing Keys and Values between steps (the KV cache) is a later engineering shortcut: same maths and same output, far less repeated work." },
+  { id: "linear", phase: "BEYOND", short: "Linear Attn", kicker: "Not in the paper", title: "Linear attention: trade the growing cache for one small table",
+    why: "Full attention's work grows with the square of the text length and its cache grows with every token. Drop the softmax and K and V can be multiplied first, into a running summary whose size never changes.",
+    paper: "Not in the paper. Its Table 1 does note the cost this targets: O(n²·d) per layer. Reported benchmarks show linear-attention models fade faster on long “find the hidden number” tests, so some newer models mix both kinds of layer." }
+];
+const IDX = id => MODULES.findIndex(m => m.id === id);
+const STEP = id => `Step ${IDX(id) + 1}`;
+const curId = () => MODULES[S.mod].id;
+
+/* ---------------- svg helpers ---------------- */
+const WCACHE = new Map();
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) if (attrs[k] !== undefined && attrs[k] !== null && attrs[k] !== "") n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+// T: text. o = { fill, size, bold, anchor, max (px; squeezes text that would overflow), op }
+function T(p, str, x, y, o = {}) {
+  const size = o.size || 11;
+  const n = el("text", { x, y, fill: o.fill || C.text, "font-size": size, "font-weight": o.bold ? 700 : undefined, "text-anchor": o.anchor, opacity: o.op }, p);
+  n.textContent = str;
+  if (o.max) {
+    const key = size + "|" + (o.bold ? 1 : 0) + "|" + str;
+    let w = WCACHE.get(key);
+    if (w === undefined) { w = n.getComputedTextLength(); WCACHE.set(key, w); }
+    if (w > o.max) { n.setAttribute("textLength", o.max); n.setAttribute("lengthAdjust", "spacingAndGlyphs"); }
+  }
+  return n;
+}
+const R = (p, x, y, w, h, o = {}) => el("rect", { x, y, width: Math.max(0, w), height: Math.max(0, h), rx: o.rx === undefined ? 8 : o.rx, fill: o.fill || "none", stroke: o.stroke, "stroke-width": o.sw, "stroke-dasharray": o.dash, opacity: o.op }, p);
+const L = (p, x1, y1, x2, y2, stroke, sw = 2, dash) => el("line", { x1, y1, x2, y2, stroke, "stroke-width": sw, "stroke-dasharray": dash, "stroke-linecap": "round" }, p);
+const Dot = (p, cx, cy, r, fill) => el("circle", { cx, cy, r, fill, stroke: "#070c18", "stroke-width": 1.6 }, p);
+const Path = (p, d, stroke, sw = 2, dash) => el("path", { d, fill: "none", stroke, "stroke-width": sw, "stroke-dasharray": dash, "stroke-linecap": "round", "stroke-linejoin": "round" }, p);
+const fmt = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2);
+const numCol = v => v > 0.15 ? C.teal : v < -0.15 ? C.purple : C.muted;
+const lerp = (a, b, k) => a + (b - a) * Math.max(0, Math.min(1, k));
+
+function drawVec(p, x, y, vec, label, col, names) {
+  R(p, x, y, 176, 34, { rx: 7, fill: "#111b36", stroke: col, sw: 1.6 });
+  if (label) T(p, label, x + 88, y - 6, { fill: col, size: 10.8, bold: true, anchor: "middle", max: 205 });
+  vec.forEach((v, i) => {
+    const cx = x + 22 + i * 44;
+    T(p, fmt(v), cx, y + 21, { fill: numCol(v), size: 11.2, bold: true, anchor: "middle" });
+    if (names) T(p, (Array.isArray(names) ? names : FEAT)[i], cx, y + 47, { fill: C.dim, size: 9, anchor: "middle" });
+  });
+}
+function emptyVec(p, x, y, label, col) {
+  R(p, x, y, 176, 34, { rx: 7, fill: "#0d1530", stroke: col, sw: 1.4, dash: "4 3" });
+  if (label) T(p, label, x + 88, y - 6, { fill: col, size: 10.8, bold: true, anchor: "middle" });
+  T(p, "·  ·  ·  ·", x + 88, y + 21, { fill: C.dim, size: 12, bold: true, anchor: "middle" });
+}
+function along(pts, k) {
+  let total = 0; const seg = [];
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]); seg.push(d); total += d; }
+  let target = Math.max(0, Math.min(1, k)) * total;
+  for (let i = 0; i < seg.length; i++) {
+    if (target <= seg[i] || i === seg.length - 1) { const f = seg[i] ? target / seg[i] : 0; return [lerp(pts[i][0], pts[i+1][0], f), lerp(pts[i][1], pts[i+1][1], f)]; }
+    target -= seg[i];
+  }
+  return pts[pts.length - 1];
+}
+
+const pct = (v, d = 1) => `${(v * 100).toFixed(d)}%`;
+// numeric grid. o: cw, ch, col, label, sub, on, hi (row to outline), fmt, fs, cell(r,c,v) -> {fill, op, text, tcol}
+function grid(p, x, y, mat, o) {
+  const cols = mat[0].length, cw = o.cw || 38, ch = o.ch || 22, w = cols * cw, h = mat.length * ch;
+  R(p, x - 3, y - 3, w + 6, h + 6, { rx: 6, fill: "#0b1226", stroke: o.on ? o.col : "#2a3b69", sw: o.on ? 1.8 : 1.2, dash: o.on ? undefined : "4 3" });
+  if (o.label) T(p, o.label, x + w / 2, y - (o.sub ? 20 : 9), { fill: o.on ? o.col : C.dim, size: 10.8, bold: true, anchor: "middle" });
+  if (o.sub) T(p, o.sub, x + w / 2, y - 8, { fill: C.dim, size: 8.8, anchor: "middle" });
+  if (!o.on) return;
+  mat.forEach((row, r) => row.forEach((v, c) => {
+    const cell = o.cell ? o.cell(r, c, v) : null;
+    if (cell && cell.fill) R(p, x + c * cw + 1, y + r * ch + 1, cw - 2, ch - 2, { rx: 3, fill: cell.fill, op: cell.op });
+    const text = cell && cell.text !== undefined ? cell.text : (o.fmt || fmt)(v);
+    if (text) T(p, text, x + c * cw + cw / 2, y + r * ch + ch / 2 + 3.5, { fill: (cell && cell.tcol) || numCol(v), size: o.fs || 9.6, bold: o.hi === r, anchor: "middle" });
+  }));
+  if (o.hi !== undefined && o.hi !== null) R(p, x - 3, y + o.hi * ch - 1, w + 6, ch + 2, { rx: 4, stroke: C.amber, sw: 1.5 });
+}
+const block = (p, x, y, w, h, col, name, on) => {
+  R(p, x, y, w, h, { rx: 4, fill: on ? col : "#131d38", stroke: on ? col : "#2a3b69" });
+  T(p, name, x + w / 2, y + h / 2 + 4, { fill: on ? "#0b1226" : C.dim, size: 10.8, bold: true, anchor: "middle" });
+};
+
+/* ====================================================================
+   1 · THE JOB
+   ==================================================================== */
+const EVO_WHY = "Attention lets each token look directly at every earlier token and take what is relevant. That fixed what came before: an RNN passes meaning along one step at a time, so early words fade and nothing runs in parallel; a CNN runs in parallel but sees only nearby words per layer. Attention is parallel and reaches any word in one hop.";
+const EVO_PAPER = "§1–2 make this argument: recurrent models are sequential by nature, and convolutional ones (ByteNet, ConvS2S) need more layers to relate distant positions. The Transformer relies on attention alone. Table 1, shown at the bottom, gives the numbers.";
+function drawEvo(svg0) {
+  let svg = svg0;
+  const step = Math.floor((S.t * 1.2) % 6), k = (S.t * 1.2) % 1;
+  T(svg, "How we got here: five ways to guess the next token after “The class was about”", 490, 17, { size: 13, bold: true, anchor: "middle" });
+  T(svg, "All five do the same job: give P(next token | text so far), the odds of each possible next token. They differ in how much of that text they can really use", 490, 34, { fill: C.amber, size: 10.4, bold: true, anchor: "middle", max: 940 });
+  const root = svg; svg = el("g", { transform: "translate(0,12)" }, root);
+  const given = ["P(next | was about)", "P(next | one summary of all four)", "P(next | a guarded summary)", "P(next | stacked windows)", "P(next | The, class, was, about)"];
+  const cols = [
+    { year: "before 2010", name: "N-gram counts", col: C.dim, how: "Count how often words follow each other.", good: "Simple and fast.", bad: "Sees only the last word or two." },
+    { year: "2003 · 2010", name: "Neural, then recurrent (RNN)", col: C.rose, how: "Read left to right, carrying one summary.", good: "Uses the whole history.", bad: "Early words fade; one at a time." },
+    { year: "2014", name: "LSTM", col: C.amber, how: "An RNN with gates that guard its memory.", good: "Remembers much further back.", bad: "Still one step at a time." },
+    { year: "2016 – 2017", name: "Convolution (CNN)", col: C.blue, how: "Small windows over all words at once.", good: "Parallel: fast on GPUs.", bad: "Distant words need many layers." },
+    { year: "2017", name: "Transformer", col: C.teal, how: "Each token looks at all earlier ones.", good: "Parallel; any distance in one hop.", bad: "Work grows with length squared." }
+  ];
+  cols.forEach((c, i) => {
+    const x = 24 + i * 188, w = 180, bx = j => x + 12 + j * 40, last = i === 4;
+    R(svg, x, 30, w, 268, { rx: 12, fill: "#0e162c", stroke: last ? C.teal : c.col + "88", sw: last ? 2.2 : 1.4 });
+    R(svg, x + 8, 272, w - 16, 19, { rx: 5, fill: "#16233f" });
+    T(svg, given[i], x + w / 2, 285.5, { fill: C.amber, size: 9.4, bold: true, anchor: "middle", max: w - 24 });
+    T(svg, c.year, x + w / 2, 48, { fill: C.muted, size: 9.6, anchor: "middle" });
+    T(svg, c.name, x + w / 2, 65, { fill: c.col === C.dim ? C.text : c.col, size: 11.6, bold: true, anchor: "middle", max: w - 12 });
+    if (i < 4) T(svg, "➔", x + w + 4, 160, { fill: C.dim, size: 11, anchor: "middle" });
+    // mini diagram on the four tokens, token boxes on y = 150
+    const lit = j => i === 0 ? j >= 2 : (i === 1 || i === 2) ? j <= step : true;
+    if (i === 1 || i === 2) for (let j = 0; j < 3; j++) L(svg, bx(j) + 36, 162, bx(j + 1), 162, j < step ? c.col : "#243259", 2.2);
+    if (i === 1 && step < 4) Dot(svg, lerp(bx(Math.min(3, step)) + 18, bx(Math.min(3, step + 1)) + 18, step < 3 ? k : 0), 138, 5, c.col);
+    if (i === 2) { L(svg, bx(0) + 18, 124, bx(3) + 18, 124, c.col + "aa", 3); for (let j = 0; j < 4; j++) { L(svg, bx(j) + 18, 124, bx(j) + 18, 150, j <= step ? c.col : "#243259", 1.6); R(svg, bx(j) + 12, 132, 12, 10, { rx: 2, fill: j <= step ? c.col : "#1c2747" }); } T(svg, "memory lane with gates", x + w / 2, 114, { fill: C.dim, size: 8.8, anchor: "middle" }); }
+    if (i === 3) { [0, 1].forEach(q => { const mx = (bx(q * 2) + bx(q * 2 + 1)) / 2 + 18; L(svg, bx(q * 2) + 18, 150, mx, 128, c.col, 1.6); L(svg, bx(q * 2 + 1) + 18, 150, mx, 128, c.col, 1.6); el("circle", { cx: mx, cy: 124, r: 6, fill: c.col }, svg); L(svg, mx, 118, x + w / 2, 100, step >= 2 ? c.col : "#243259", 1.6); }); el("circle", { cx: x + w / 2, cy: 96, r: 7, fill: step >= 2 ? c.col : "#1c2747" }, svg); T(svg, "layer 2", x + w - 10, 99, { fill: C.dim, size: 8.6, anchor: "end" }); T(svg, "layer 1", x + w - 10, 122, { fill: C.dim, size: 8.6, anchor: "end" }); }
+    if (i === 4) for (let j = 0; j < 3; j++) { const h = 22 + (3 - j) * 14; Path(svg, `M ${bx(3) + 18} 150 Q ${(bx(3) + bx(j)) / 2 + 18} ${150 - h} ${bx(j) + 18} 150`, c.col, j === 1 ? 3 : 1.8); }
+    if (i === 4) { const u = 1 - k, h = 50, mx = (bx(3) + bx(1)) / 2 + 18; Dot(svg, u * u * (bx(1) + 18) + 2 * u * k * mx + k * k * (bx(3) + 18), u * u * 150 + 2 * u * k * (150 - h) + k * k * 150, 4.5, c.col); }
+    if (i === 0) T(svg, "only these two count", bx(2) + 38, 140, { fill: C.muted, size: 8.8, anchor: "middle" });
+    TOK.forEach((wd, j) => {
+      const on = lit(j);
+      R(svg, bx(j), 150, 36, 24, { rx: 5, fill: on ? (c.col === C.dim ? "#22305a" : c.col + "2a") : "#111a33", stroke: on ? (c.col === C.dim ? "#5b6fa8" : c.col) : "#25345c" });
+      T(svg, wd, bx(j) + 18, 166, { fill: on ? C.text : C.dim, size: 8.8, anchor: "middle", max: 32 });
+    });
+    if (i === 1 || i === 2) T(svg, step < 3 ? `step ${step + 1} of 4…` : "4 steps", x + w / 2, 190, { fill: c.col, size: 9.4, bold: true, anchor: "middle" });
+    if (i === 3 || i === 4) T(svg, "1 step, all at once", x + w / 2, 190, { fill: c.col, size: 9.4, bold: true, anchor: "middle" });
+    if (i === 0) T(svg, "no network at all", x + w / 2, 190, { fill: C.muted, size: 9.4, bold: true, anchor: "middle" });
+    T(svg, c.how, x + w / 2, 212, { fill: "#d5e0fa", size: 9.6, anchor: "middle", max: w - 14 });
+    T(svg, "＋ " + c.good, x + 10, 236, { fill: C.green, size: 9.6, bold: true, max: w - 18 });
+    T(svg, "− " + c.bad, x + 10, 256, { fill: C.rose, size: 9.6, bold: true, max: w - 18 });
+  });
+
+  svg = root;
+  R(svg, 24, 318, 452, 100, { rx: 12, fill: "#111b36", stroke: C.teal, sw: 1.6 });
+  T(svg, "So what is attention?", 40, 337, { fill: C.teal, size: 11.6, bold: true });
+  ["For each token: score every earlier token for how relevant it is,", "turn the scores into shares that add up to 100%, and take", "that weighted mix of what those tokens carry."].forEach((ln, i) => T(svg, ln, 40, 354 + i * 14.5, { fill: "#d5e0fa", size: 10.2, max: 424 }));
+  T(svg, `In this page's toy model, “about” puts ${pct(M.A.W[3][1], 0)} of one head's attention on “class”,`, 40, 399, { fill: C.amber, size: 9.8, bold: true, max: 424 });
+  T(svg, `directly, without passing through “was”. ${STEP("attention")}–${IDX("multihead") + 1} build it number by number.`, 40, 412, { fill: C.amber, size: 9.8, bold: true, max: 424 });
+
+  R(svg, 488, 318, 468, 100, { rx: 12, fill: "#111b36", stroke: "#2a3b69" });
+  T(svg, "The paper's Table 1", 504, 337, { size: 11.2, bold: true });
+  T(svg, "n tokens · d numbers per token · k window width", 940, 337, { fill: C.dim, size: 9, anchor: "end" });
+  const hx = [504, 664, 758, 852];
+  ["Layer type", "must wait", "longest path", "work per layer"].forEach((h, i) => T(svg, h, hx[i], 354, { fill: C.muted, size: 9.6, bold: true }));
+  L(svg, 504, 359, 940, 359, "#33477a", 1);
+  [["Recurrent (RNN, LSTM)", "O(n)", "O(n)", "O(n · d²)", C.rose], ["Convolutional", "O(1)", "O(log n)", "O(k · n · d²)", C.blue], ["Self-attention", "O(1)", "O(1)", "O(n² · d)", C.teal]].forEach((r, i) => {
+    const y = 375 + i * 16;
+    T(svg, r[0], hx[0], y, { fill: r[4], size: 10.4, bold: true });
+    T(svg, r[1], hx[1], y, { fill: r[1] === "O(1)" ? C.green : C.rose, size: 10.4, bold: true });
+    T(svg, r[2], hx[2], y, { fill: r[2] === "O(1)" ? C.green : C.rose, size: 10.4, bold: true });
+    T(svg, r[3], hx[3], y, { size: 10.4, bold: true });
+  });
+}
+
+function drawJob(svg) {
+  if (S.jobView === "evo") return drawEvo(svg);
+  const seq = ["The", "class", "was", "about", "agents", "."], P = [0.0377, 0.0001, 0.0344];
+  const shown = Math.min(6, Math.floor((S.t * 0.8) % 10));
+  T(svg, "A language model does one thing: given the text so far, it gives the odds of every possible next token", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  T(svg, "One token at a time — under each token, the odds a real model gave it", 60, 46, { fill: C.muted, size: 10.6 });
+  seq.forEach((w, i) => {
+    const x = 60 + i * 146, here = i < shown, next = i === shown;
+    R(svg, x, 56, 130, 38, { rx: 8, fill: here ? "#16233f" : "#0d1530", stroke: here ? "#3a518f" : (next ? C.amber : "#22305a"), sw: next ? 2.2 : 1.3, dash: here ? undefined : "4 3" });
+    T(svg, here ? w : (next ? "?" : ""), x + 65, 80, { fill: next ? C.amber : C.text, size: 12.5, bold: true, anchor: "middle" });
+    if (here) T(svg, i < 3 ? `${P[i].toFixed(4)}` : "…", x + 65, 112, { fill: i < 3 ? C.teal : C.dim, size: 11, bold: true, anchor: "middle" });
+    if (here && i > 0) T(svg, "×", x - 8, 112, { fill: C.dim, size: 11, anchor: "middle" });
+  });
+
+  R(svg, 40, 128, 440, 196, { rx: 12, fill: "#0e162c", stroke: C.teal + "88" });
+  T(svg, "After “The class was about”, the model does not hold a word.", 58, 149, { size: 11.2, bold: true, max: 404 });
+  T(svg, "It holds a list of odds for what comes next (top 6):", 58, 165, { fill: C.muted, size: 10.6 });
+  NEXT.slice(0, 6).forEach(([tok, p], i) => {
+    const y = 174 + i * 23;
+    T(svg, tok, 58, y + 13, { fill: i === 0 ? C.green : "#e2e8f0", size: 11, bold: i === 0 });
+    R(svg, 130, y + 2, 270, 14, { rx: 4, fill: "#182342" });
+    R(svg, 130, y + 2, Math.max(3, 270 * p / 0.34), 14, { rx: 4, fill: i === 0 ? C.green : C.blue });
+    T(svg, p.toFixed(4), 410, y + 13, { size: 10.8, bold: true });
+  });
+  T(svg, "…and a small number for each of the ~100,000 other tokens in its vocabulary", 260, 316, { fill: C.dim, size: 9.6, anchor: "middle" });
+
+  R(svg, 500, 128, 440, 196, { rx: 12, fill: "#0e162c", stroke: "#2a3b69" });
+  T(svg, "A whole text's odds = its tokens' odds multiplied", 518, 149, { size: 11.2, bold: true, max: 404 });
+  T(svg, "P(text) = P(The) × P(class | The) × P(was | The class) × …", 518, 169, { fill: C.teal, size: 10.4, max: 404 });
+  const k = Math.min(3, shown), prod = P.slice(0, k).reduce((a, b) => a * b, 1), logs = P.slice(0, k).reduce((a, b) => a + Math.log(b), 0);
+  T(svg, k ? P.slice(0, k).map(v => v.toFixed(4)).join(" × ") + (shown > 3 ? " × …" : "") : "(waiting for the first token)", 518, 198, { fill: "#d5e0fa", size: 10.8, max: 404 });
+  T(svg, k ? `= ${prod.toExponential(2)}` : "", 518, 222, { fill: C.amber, size: 15, bold: true });
+  T(svg, "These numbers get vanishingly small, so in practice the", 518, 250, { fill: C.muted, size: 10.2, max: 404 });
+  T(svg, `logs are added instead:  sum of ln P = ${k ? logs.toFixed(2) : "0"}`, 518, 266, { fill: C.muted, size: 10.2, max: 404 });
+  T(svg, "A “token” is a chunk of text, often a word or part of one.", 518, 294, { fill: C.dim, size: 9.8, max: 404 });
+  T(svg, "The vocabulary is a fixed list of them (about 128,000 in one current model).", 518, 309, { fill: C.dim, size: 9.8, max: 404 });
+
+  [["How a word is picked from the odds", `${STEP("sample")}: greedy, top-k, top-p, temperature`, C.purple, IDX("sample")],
+   ["How the odds are made", `${STEP("embed")}–${IDX("lmhead") + 1}: turn the text so far into one list of odds`, C.teal, IDX("embed")],
+   ["How it learns", `${STEP("train")}: raise the odds of the token that really came next`, C.amber, IDX("train")]
+  ].forEach(([h, d, col, target], i) => {
+    const x = 40 + i * 303;
+    R(svg, x, 338, 294, 76, { rx: 10, fill: "#111b36", stroke: col + "99", sw: 1.5 }).style.cursor = "pointer";
+    T(svg, h, x + 147, 366, { fill: col, size: 12, bold: true, anchor: "middle" });
+    T(svg, d, x + 147, 388, { fill: "#d5e0fa", size: 10.2, anchor: "middle", max: 276 });
+    hot.push({ x, y: 338, w: 294, h: 76, mod: target });
+  });
+}
+
+/* ====================================================================
+   2 · SAMPLING
+   ==================================================================== */
+function drawSample(svg) {
+  const base = softmax(M.logits.map(v => v / S.temp));
+  const listed = base.slice(0, 10).map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]).map(o => o[1]);
+  let keep = [...Array(11).keys()];
+  if (S.pick === "greedy") keep = listed.slice(0, 1);
+  else if (S.pick === "topk") keep = listed.slice(0, 5);
+  else if (S.pick === "topp") { let c = 0, n = 0; while (n < 10 && c < 0.4) c += base[listed[n++]]; keep = listed.slice(0, n); }
+  const mass = keep.reduce((a, i) => a + base[i], 0);
+  const probs = base.map((p, i) => keep.includes(i) ? p / mass : 0);
+  const u = Math.abs(Math.sin(Math.floor(S.t / 1.3) * 12.9898) * 43758.5453) % 1;
+  let acc = 0, drawn = keep[0];
+  for (let i = 0; i < 11; i++) { acc += probs[i]; if (u < acc) { drawn = i; break; } }
+
+  T(svg, "The model hands over odds. A sampling rule turns them into one token", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  TOK.forEach((w, i) => { R(svg, 30 + i * 62, 30, 56, 24, { rx: 6, fill: "#16233f", stroke: "#3a518f" }); T(svg, w, 58 + i * 62, 46, { size: 10.6, anchor: "middle" }); });
+  T(svg, "➔ odds of the next token", 284, 46, { fill: C.muted, size: 10.6 });
+  T(svg, S.temp === 1 ? "a real model's odds" : `at temperature ${S.temp.toFixed(1)}`, 590, 46, { fill: S.temp === 1 ? C.dim : C.amber, size: 9.8, bold: S.temp !== 1, anchor: "end" });
+  const mx = Math.max(0.34, ...probs);
+  VOCAB.forEach(([tok], i) => {
+    const y = 60 + i * 24, cut = !keep.includes(i), hit = i === drawn, other = i === 10;
+    R(svg, 30, y, 560, 21, { rx: 5, fill: hit ? "rgba(251,191,36,0.14)" : "#0e162c", stroke: hit ? C.amber : "#1c2848", sw: hit ? 2 : 1 });
+    T(svg, tok, 42, y + 15, { fill: cut ? C.dim : (other ? C.muted : "#e2e8f0"), size: 10.8, bold: i === 0 && !cut });
+    R(svg, 168, y + 5, 300, 11, { rx: 4, fill: "#182342" });
+    if (!cut) R(svg, 168, y + 5, Math.max(2, 300 * probs[i] / mx), 11, { rx: 4, fill: other ? "#475a8f" : (i === 0 ? C.green : C.blue) });
+    T(svg, cut ? "cut" : pct(probs[i]), 476, y + 15, { fill: cut ? C.rose : C.text, size: 10.4, bold: true });
+    if (hit) T(svg, "drawn", 548, y + 15, { fill: C.amber, size: 9.6, bold: true, anchor: "middle" });
+  });
+
+  R(svg, 606, 30, 350, 294, { rx: 12, fill: "#0e162c", stroke: C.purple + "88" });
+  const info = {
+    greedy: ["Greedy", "Always take the single most likely token.", "Predictable, and the same every time.", "Here: “to”, every time."],
+    topk: ["Top-k  (k = 5)", "Keep only the 5 most likely tokens,", "rescale them to 100%, then draw one.", "Everything else is cut."],
+    topp: ["Top-p  (p = 40%)", "Add up the odds from the top until they", "pass 40%; keep those tokens and draw one.", "Here that is “to”, “as” and “the”."],
+    all: ["Sample from everything", "Draw from the full list, weighted by the odds.", "Most variety; rare tokens do get picked.", "The last row lumps all unlisted tokens together."]
+  }[S.pick];
+  T(svg, info[0], 624, 54, { fill: C.purple, size: 12.5, bold: true });
+  info.slice(1).forEach((ln, i) => T(svg, ln, 624, 76 + i * 16, { fill: "#d5e0fa", size: 10.6, max: 316 }));
+  L(svg, 624, 136, 938, 136, "#2a3b69", 1);
+  T(svg, "Temperature", 624, 158, { fill: C.amber, size: 12, bold: true });
+  ["Before softmax, every score is divided by T.", "T below 1: the top token pulls further ahead.", "T above 1: the odds flatten out, more variety.", "Maths and code like it low; stories like it higher."].forEach((ln, i) =>
+    T(svg, ln, 624, 178 + i * 16, { fill: "#d5e0fa", size: 10.4, max: 316 }));
+  L(svg, 624, 248, 938, 248, "#2a3b69", 1);
+  T(svg, "Beam search", 624, 268, { fill: C.blue, size: 12, bold: true });
+  T(svg, "Follow several candidate continuations at once and", 624, 286, { fill: "#d5e0fa", size: 10.4, max: 316 });
+  T(svg, "decide later. Better picks, more time and memory.", 624, 302, { fill: "#d5e0fa", size: 10.4, max: 316 });
+
+  R(svg, 30, 334, 926, 84, { rx: 12, fill: "#111b36", stroke: "#2a3b69" });
+  T(svg, "Then append the token and ask again:", 46, 356, { size: 11, bold: true });
+  const st = Math.floor((S.t * 0.5) % 4), chain = TOK.concat(GEN);
+  chain.forEach((w, i) => {
+    const x = 46 + i * 84, gen = i >= 4, vis = !gen || i - 4 < st;
+    R(svg, x, 368, 76, 28, { rx: 6, fill: vis ? (gen ? "rgba(74,222,128,0.16)" : "#16233f") : "#0d1530", stroke: vis ? (gen ? C.green : "#3a518f") : "#22305a", dash: vis ? undefined : "4 3" });
+    T(svg, vis ? w : "?", x + 38, 386, { fill: vis ? C.text : C.dim, size: 11, bold: gen, anchor: "middle" });
+  });
+  T(svg, "After “…about to” the list was:", 650, 356, { fill: C.muted, size: 10.2 });
+  T(svg, NEXT2.map(([w, p]) => `${w} ${p.toFixed(3)}`).join(" · "), 650, 374, { fill: "#d5e0fa", size: 10, max: 296 });
+  T(svg, "It did not take the top one (“be”). It sampled “begin”:", 650, 394, { fill: C.amber, size: 10.2, bold: true, max: 296 });
+  T(svg, "“The class was about to begin.”", 650, 410, { fill: C.green, size: 10.6, bold: true });
+}
+
+/* ====================================================================
+   3 · THE STACK
+   ==================================================================== */
+function drawMap(svg) {
+  T(svg, "A decoder-only Transformer, bottom to top", 250, 19, { size: 13, bold: true, anchor: "middle" });
+  const items = [
+    [392, 28, "Tokens:  The · class · was · about", null, C.blue, "embed"],
+    [352, 32, "Embedding + position  ➔  one table X, a row per token", null, C.blue, "embed"],
+    [286, 42, "LayerNorm ➔ Multi-head causal self-attention ➔ add back", `${STEP("attention")}–${IDX("multihead") + 1} · tokens gather information from earlier tokens`, WOC, "attention"],
+    [232, 42, "LayerNorm ➔ Feed-forward ➔ add back", `${STEP("block")} · each token is reworked on its own`, VC, "block"],
+    [158, 28, "Final LayerNorm", null, C.rose, "block"],
+    [118, 32, "LM head  ➔  one score per vocabulary entry", null, "#b91c1c", "lmhead"],
+    [78, 32, "Softmax  ➔  odds of the next token", null, C.green, "lmhead"],
+    [38, 32, "Sample  ➔  “to”", null, C.purple, "sample"]
+  ];
+  const phase = Math.floor((S.t * 0.9) % items.length);
+  R(svg, 26, 202, 448, 138, { rx: 12, stroke: C.rose + "88", sw: 2, dash: "6 4" });
+  T(svg, "Transformer block — stacked N times", 250, 219, { fill: C.rose, size: 10.6, bold: true, anchor: "middle" });
+  items.forEach(([y, h, title, sub, col, target], i) => {
+    const active = i === phase;
+    if (i > 0) L(svg, 250, items[i - 1][0], 250, y + h, C.line, 1.6);
+    R(svg, 40, y, 420, h, { rx: 9, fill: active ? col + "33" : "#111b36", stroke: active ? col : col + "99", sw: active ? 2.4 : 1.4 }).style.cursor = "pointer";
+    T(svg, title, 250, y + h / 2 + (sub ? -3 : 4), { size: 11.2, bold: true, anchor: "middle", max: 400 });
+    if (sub) T(svg, sub, 250, y + h / 2 + 12, { fill: C.muted, size: 9.6, anchor: "middle", max: 400 });
+    hot.push({ x: 40, y, w: 420, h, mod: IDX(target) });
+  });
+  L(svg, 14, 406, 14, 54, C.amber + "88", 2); T(svg, "▲", 14, 52, { fill: C.amber, size: 9, anchor: "middle" });
+  Dot(svg, 14, lerp(406, 60, (S.t * 0.25) % 1), 5, C.amber);
+
+  R(svg, 500, 30, 456, 388, { rx: 14, fill: "#0e162c", stroke: C.purple + "77" });
+  T(svg, "What the 2017 paper's Figure 1 has in addition", 728, 54, { fill: C.purple, size: 12.5, bold: true, anchor: "middle" });
+  T(svg, "It was built for translation, so it has two stacks, not one", 728, 71, { fill: C.muted, size: 10.2, anchor: "middle" });
+  // schematic of the two stacks
+  R(svg, 524, 96, 150, 150, { rx: 10, fill: "#131d38", stroke: C.teal, sw: 1.6 });
+  T(svg, "ENCODER × 6", 599, 116, { fill: C.teal, size: 10.8, bold: true, anchor: "middle" });
+  T(svg, "self-attention, no mask", 599, 150, { fill: "#d5e0fa", size: 9.8, anchor: "middle" });
+  T(svg, "feed-forward", 599, 168, { fill: "#d5e0fa", size: 9.8, anchor: "middle" });
+  T(svg, "reads the whole source", 599, 204, { fill: C.muted, size: 9.6, anchor: "middle" });
+  T(svg, "sentence at once", 599, 218, { fill: C.muted, size: 9.6, anchor: "middle" });
+  R(svg, 762, 96, 170, 150, { rx: 10, fill: "#131d38", stroke: C.purple, sw: 1.6 });
+  T(svg, "DECODER × 6", 847, 116, { fill: C.purple, size: 10.8, bold: true, anchor: "middle" });
+  T(svg, "masked self-attention", 847, 146, { fill: "#d5e0fa", size: 9.8, anchor: "middle" });
+  R(svg, 776, 156, 142, 22, { rx: 5, fill: "rgba(251,191,36,0.16)", stroke: C.amber });
+  T(svg, "cross-attention", 847, 171, { fill: C.amber, size: 9.8, bold: true, anchor: "middle" });
+  T(svg, "feed-forward", 847, 196, { fill: "#d5e0fa", size: 9.8, anchor: "middle" });
+  T(svg, "the stack on the left,", 847, 218, { fill: C.muted, size: 9.6, anchor: "middle" });
+  T(svg, "plus one sub-layer", 847, 232, { fill: C.muted, size: 9.6, anchor: "middle" });
+  L(svg, 674, 167, 776, 167, C.amber, 2.4);
+  Dot(svg, lerp(674, 776, (S.t * 0.6) % 1), 167, 4.5, C.amber);
+  T(svg, "encoder output", 725, 158, { fill: C.amber, size: 9.2, anchor: "middle" });
+  [["1. An encoder", "that reads the sentence to be translated, with no mask."],
+   ["2. Cross-attention", "in every decoder block, so the decoder can look at the encoder's output."],
+   ["3. LayerNorm after each add", "(“Add & Norm”), where this stack puts it before."],
+   ["4. Fixed sine-wave positions", "and one shared table for embedding and LM head."]
+  ].forEach(([h, d], i) => {
+    const y = 272 + i * 34;
+    T(svg, h, 524, y, { fill: C.text, size: 10.8, bold: true });
+    T(svg, d, 524, y + 15, { fill: C.muted, size: 9.8, max: 410 });
+  });
+  T(svg, "Cut the encoder out and what is left is the stack on the left: the same building blocks.", 728, 408, { fill: C.dim, size: 9.4, anchor: "middle", max: 430 });
+}
+
+/* ====================================================================
+   4 · EMBEDDING + POSITION
+   ==================================================================== */
+function drawEmbed(svg) {
+  T(svg, "Each token: look up its meaning, add a stamp for its position, and stack the rows into one table X", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  T(svg, "meaning (embedding) × 2", 216, 44, { fill: C.blue, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "position stamp", 452, 44, { fill: C.teal, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "row of X", 688, 44, { fill: C.green, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "X: 4 tokens × 4 numbers", 878, 44, { fill: XC, size: 10.6, bold: true, anchor: "middle" });
+  const hl = Math.floor((S.t * 0.7) % 4);
+  TOK.forEach((w, i) => {
+    const y = 54 + i * 50, on = i === hl;
+    R(svg, 24, y, 86, 34, { rx: 7, fill: on ? "rgba(251,191,36,0.18)" : "#16233f", stroke: on ? C.amber : "#3a518f" });
+    T(svg, `#${i} ${w}`, 67, y + 21, { size: 11, bold: true, anchor: "middle" });
+    drawVec(svg, 128, y, M.emb[i].map(v => v * 2), "", C.blue, i === 3 ? FEAT : false);
+    T(svg, "+", 334, y + 23, { fill: C.teal, size: 18, bold: true, anchor: "middle" });
+    drawVec(svg, 364, y, M.pe[i], "", C.teal, false);
+    T(svg, "=", 570, y + 23, { fill: C.green, size: 18, bold: true, anchor: "middle" });
+    drawVec(svg, 600, y, M.X[i], "", on ? C.amber : C.green, false);
+    L(svg, 776, y + 17, 818, 78 + i * 26, on ? C.amber : C.line, on ? 2 : 1.2);
+  });
+  grid(svg, 822, 66, M.X, { cw: 28, ch: 26, col: XC, on: true, hi: hl, fs: 8.6, fmt: v => v.toFixed(1) });
+  T(svg, "this table is what", 878, 190, { fill: C.muted, size: 9.6, anchor: "middle" });
+  T(svg, "every later step works on", 878, 203, { fill: C.muted, size: 9.6, anchor: "middle" });
+
+  R(svg, 24, 272, 932, 146, { rx: 12, fill: "#0e162c", stroke: "#22325c" });
+  T(svg, "The stamp is read off sine and cosine waves (paper §3.5). Each position gets a different mix", 44, 292, { fill: C.muted, size: 10.8, bold: true });
+  const wx = 60, wy = 302, ww = 560, wh = 84;
+  const waves = [["sin(pos)", p => Math.sin(p), C.teal], ["cos(pos)", p => Math.cos(p), C.blue], ["sin(pos/100)", p => Math.sin(p / 100), C.amber], ["cos(pos/100)", p => Math.cos(p / 100), C.purple]];
+  L(svg, wx, wy + wh / 2, wx + ww, wy + wh / 2, "#1d294a", 1);
+  waves.forEach(([, fn, col]) => {
+    let d = "";
+    for (let px = 0; px <= ww; px += 6) d += (px ? "L" : "M") + ` ${wx + px} ${(wy + wh / 2 - fn((px / ww) * 3) * 36).toFixed(1)}`;
+    Path(svg, d, col, 2);
+  });
+  TOK.forEach((w, i) => {
+    const cx = wx + (i / 3) * ww, sel = i === hl;
+    L(svg, cx, wy, cx, wy + wh, sel ? "#ffffff" : "#1d294a", sel ? 1.8 : 1, sel ? "4 3" : undefined);
+    T(svg, `#${i} ${w}`, cx, wy + wh + 15, { fill: sel ? C.amber : C.muted, size: 10, bold: sel, anchor: i === 0 ? "start" : i === 3 ? "end" : "middle" });
+    if (sel) waves.forEach(([, fn, col]) => Dot(svg, cx, wy + wh / 2 - fn(i) * 36, 4.5, col));
+  });
+  waves.forEach(([name, , col], i) => { L(svg, 650, 314 + i * 17, 668, 314 + i * 17, col, 3); T(svg, name, 676, 318 + i * 17, { fill: col, size: 10 }); });
+  T(svg, "The slow pair barely moves over 4 tokens;", 780, 318, { fill: C.dim, size: 9.6 });
+  T(svg, "it tells positions apart across", 780, 333, { fill: C.dim, size: 9.6 });
+  T(svg, "hundreds of tokens.", 780, 348, { fill: C.dim, size: 9.6 });
+  T(svg, "× 2 is the paper's × √d_model (√4 here).", 780, 372, { fill: C.dim, size: 9.6 });
+  T(svg, "The embedding values are hand-set for this toy.", 650, 404, { fill: C.dim, size: 9.6 });
+}
+
+/* ====================================================================
+   5 · ATTENTION LAYER (the lecture's build)
+   ==================================================================== */
+function drawAttention(svg) {
+  const st = S.buildStep, r = S.row, A = M.A, y0 = 98;
+  T(svg, "One attention head, built stage by stage. Amber outline = the row you are following", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  T(svg, BUILD_CAP[st], 490, 42, { fill: C.amber, size: 11.6, bold: true, anchor: "middle", max: 940 });
+
+  TOK.forEach((w, i) => T(svg, w, 56, y0 + i * 22 + 15, { fill: i === r ? C.amber : C.muted, size: 10.2, bold: i === r, anchor: "end" }));
+  grid(svg, 64, y0, M.L1, { col: XC, label: "LayerNorm(X)", sub: "4 tokens × 4 numbers", on: true, hi: r });
+  // weight blocks on a bus under Q, K, V
+  const on1 = st >= 1, bus = 222;
+  Path(svg, `M 140 ${y0 + 91} L 140 ${bus} L 818 ${bus}`, on1 ? XC : C.line, on1 ? 1.8 : 1.2);
+  [[236, QC, "W_Q"], [326, KC, "W_K"], [780, VC, "W_V"]].forEach(([x, col, name]) => {
+    L(svg, x + 38, bus - 13, x + 38, y0 + 91, on1 ? col : C.line, on1 ? 2 : 1.2);
+    block(svg, x + 6, bus - 13, 64, 26, col, name, on1);
+    if (st === 1) Dot(svg, x + 38, lerp(bus - 13, y0 + 91, (S.t * 1.2) % 1), 4, col);
+  });
+  grid(svg, 236, y0, A.Q, { col: QC, label: "Q", sub: "asks", on: on1, hi: r });
+  grid(svg, 326, y0, A.K, { col: KC, label: "K", sub: "holds", on: on1, hi: r });
+  T(svg, "×", 415, y0 + 49, { fill: st >= 2 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
+  const scoreMat = st >= 4 ? A.scaled : A.raw;
+  grid(svg, 428, y0, scoreMat, { col: SC, on: st >= 2, hi: r,
+    label: st >= 4 ? "scores ÷ √2" : "Q × Kᵀ scores", sub: "row asks · column is looked at",
+    cell: (i, j) => (st >= 3 && j > i) ? { fill: "#000000", text: "−∞", tcol: C.rose } : null });
+  T(svg, "➔", 591, y0 + 49, { fill: st >= 5 ? C.text : C.dim, size: 12, anchor: "middle" });
+  grid(svg, 602, y0, A.W, { col: C.teal, label: "attention weights", sub: "each row sums to 100%", on: st >= 5, hi: r,
+    fmt: v => `${Math.round(v * 100)}%`,
+    cell: (i, j, v) => j > i ? { fill: "#000000", text: "" } : { fill: C.teal, op: (0.08 + 0.8 * v).toFixed(2), tcol: v > 0.5 ? "#06131a" : C.text } });
+  T(svg, "×", 767, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
+  grid(svg, 780, y0, A.V, { col: VC, label: "V", sub: "hands over", on: on1, hi: r });
+  T(svg, "=", 867, y0 + 49, { fill: st >= 6 ? C.text : C.dim, size: 13, bold: true, anchor: "middle" });
+  grid(svg, 878, y0, A.out, { col: OC, label: "output", sub: "per token", on: st >= 6, hi: r });
+  T(svg, "X feeds all three weight matrices", 470, bus - 5, { fill: on1 ? XC : C.dim, size: 9.4 });
+
+  /* bottom: zoom on the chosen row, then W_O and the residual */
+  const yb = 304;
+  R(svg, 20, 252, 286, 166, { rx: 10, fill: "#111b36", stroke: C.amber + "88" });
+  T(svg, `Following the row for “${TOK[r]}”`, 34, 272, { fill: C.amber, size: 11.4, bold: true });
+  const lines = [];
+  if (st < 2) lines.push("Its 4 numbers have just been", st === 0 ? "rescaled to average 0, spread 1." : "turned into a 2-number Q, K and V.", "", "Nothing has been compared yet.");
+  else if (st < 5) {
+    lines.push("Its Q against every token's K:");
+    TOK.forEach((w, j) => lines.push(`   ${w}:  ${(st >= 3 && j > r) ? "hidden (−∞)" : fmt(scoreMat[r][j])}`));
+    if (st >= 3) lines.push(r < 3 ? `It may not see the ${3 - r} token${r === 2 ? "" : "s"} after it.` : "It is last, so it sees everything.");
+  } else {
+    lines.push("Its attention budget:");
+    TOK.forEach((w, j) => lines.push(j > r ? `   ${w}:  hidden` : `   ${w}:  ${pct(A.W[r][j], 0)}`));
+    const top = A.W[r].indexOf(Math.max(...A.W[r]));
+    lines.push(r === 0 ? "Only itself to look at." : `Mostly “${TOK[top]}” — this head looks for the subject.`);
+  }
+  lines.forEach((ln, i) => T(svg, ln, 34, 292 + i * 15.5, { fill: i === lines.length - 1 && st >= 3 ? C.green : "#d5e0fa", size: 10.2, bold: i === lines.length - 1 && st >= 3, max: 262 }));
+  T(svg, "W_Q, W_K: from a small fitting run, not typed by hand.", 34, 409, { fill: C.dim, size: 8.8, max: 262 });
+
+  const on7 = st >= 7, on8 = st >= 8;
+  grid(svg, 326, yb, M.cat, { col: OC, label: "[ this head | head B ]", sub: `head B arrives in ${STEP("multihead").toLowerCase()}`, on: on7, hi: r });
+  L(svg, 482, yb + 44, 496, yb + 44, on7 ? WOC : C.line, 2);
+  block(svg, 496, yb + 31, 56, 26, WOC, "W_O", on7);
+  L(svg, 552, yb + 44, 566, yb + 44, on7 ? WOC : C.line, 2);
+  grid(svg, 570, yb, M.att, { col: WOC, label: "attention result", sub: "back to 4 numbers", on: on7, hi: r });
+  el("circle", { cx: 742, cy: yb + 44, r: 10, fill: on8 ? C.amber : "#1c2847" }, svg);
+  T(svg, "+", 742, yb + 48.5, { fill: on8 ? "#070c18" : C.muted, size: 14, bold: true, anchor: "middle" });
+  grid(svg, 766, yb, M.H1, { col: C.green, label: "X + attention result", sub: `goes on to ${STEP("block").toLowerCase()}`, on: on8, hi: r });
+  Path(svg, `M 312 ${yb - 40} L 742 ${yb - 40} L 742 ${yb + 34}`, on8 ? C.blue : C.line, on8 ? 2 : 1.2, "6 4");
+  T(svg, "residual connection: X itself (from before LayerNorm), added back", 320, yb - 45, { fill: on8 ? C.blue : C.dim, size: 9.4 });
+  if (on8) Dot(svg, lerp(312, 742, (S.t * 0.5) % 1), yb - 40, 4.5, C.blue);
+  T(svg, "Not drawn: each matrix also adds a small “bias” row. The toy sets them to zero.", 640, 412, { fill: C.dim, size: 9, anchor: "middle", max: 620 });
+}
+
+/* ====================================================================
+   6 · MULTI-HEAD
+   ==================================================================== */
+function drawMultiHead(svg) {
+  const r = S.row, flow = (S.t * 0.5) % 1;
+  T(svg, "Multi-head in three moves:  ① several sets of weight matrices   ② concatenate   ③ one bigger W_O", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  const card = (x, name, H, col, says) => {
+    R(svg, x, 32, 452, 176, { rx: 11, fill: "#111b36", stroke: col, sw: 1.8 });
+    T(svg, `① HEAD ${name} · its own W_Q, W_K, W_V`, x + 226, 51, { fill: col, size: 11.6, bold: true, anchor: "middle" });
+    TOK.forEach((w, i) => T(svg, w, x + 62, 98 + i * 22 + 15, { fill: i === r ? C.amber : C.muted, size: 10, bold: i === r, anchor: "end" }));
+    TOK.forEach((w, j) => T(svg, w, x + 70 + j * 44 + 22, 90, { fill: C.muted, size: 9.2, anchor: "middle" }));
+    T(svg, "attention weights (row asks, column is looked at)", x + 158, 74, { fill: col, size: 10, bold: true, anchor: "middle" });
+    grid(svg, x + 70, 98, H.W, { cw: 44, col, on: true, hi: r, fmt: v => `${Math.round(v * 100)}%`,
+      cell: (i, j, v) => j > i ? { fill: "#000000", text: "" } : { fill: col, op: (0.08 + 0.8 * v).toFixed(2), tcol: v > 0.5 ? "#06131a" : C.text } });
+    T(svg, "➔", x + 268, 147, { fill: C.text, size: 12, anchor: "middle" });
+    grid(svg, x + 290, 98, H.out, { cw: 44, col: OC, on: true, hi: r, label: "its output", sub: "2 numbers per token" });
+    T(svg, says, x + 226, 200, { size: 10.6, bold: true, anchor: "middle", max: 430 });
+  };
+  const topOf = H => TOK[H.W[r].indexOf(Math.max(...H.W[r]))];
+  card(26, "A", M.A, C.amber, r === 0 ? "“The” can only see itself" : `“${TOK[r]}” puts ${pct(Math.max(...M.A.W[r]), 0)} on “${topOf(M.A)}” — it looks for the subject`);
+  card(502, "B", M.B, C.teal, r === 0 ? "“The” can only see itself" : `“${TOK[r]}” puts ${pct(Math.max(...M.B.W[r]), 0)} on “${topOf(M.B)}” — it looks at the word just before`);
+
+  const yb = 232;
+  L(svg, 392, 208, 240, yb - 4, C.amber, 2); L(svg, 868, 208, 316, yb - 4, C.teal, 2);
+  if (flow < 0.5) { const k = flow / 0.5; Dot(svg, lerp(392, 240, k), lerp(208, yb - 4, k), 4.5, C.amber); Dot(svg, lerp(868, 316, k), lerp(208, yb - 4, k), 4.5, C.teal); }
+  grid(svg, 202, yb, M.cat, { col: OC, on: true, hi: r });
+  T(svg, "② concatenate: [ A | B ]", 104, yb + 40, { fill: OC, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "side by side", 104, yb + 55, { fill: C.dim, size: 9.4, anchor: "middle" });
+  L(svg, 358, yb + 44, 380, yb + 44, WOC, 2);
+  block(svg, 380, yb + 28, 84, 32, WOC, "③ W_O", true);
+  L(svg, 464, yb + 44, 486, yb + 44, WOC, 2);
+  if (flow >= 0.5) Dot(svg, lerp(358, 486, (flow - 0.5) / 0.5), yb + 44, 4.5, WOC);
+  grid(svg, 490, yb, M.att, { col: WOC, on: true, hi: r });
+  T(svg, "attention result", 800, yb + 30, { fill: WOC, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "same shape as X: 4 tokens × 4 numbers,", 800, yb + 46, { fill: C.muted, size: 9.8, anchor: "middle" });
+  T(svg, "so it can be added straight back to X", 800, yb + 60, { fill: C.muted, size: 9.8, anchor: "middle" });
+
+  R(svg, 26, 334, 928, 84, { rx: 12, fill: "#0e162c", stroke: C.purple + "88", sw: 1.6 });
+  if (S.tier === 0) {
+    T(svg, "This toy: 4 numbers per token, 2 heads, 1 block", 44, 355, { fill: C.purple, size: 11.8, bold: true });
+    T(svg, "Each head projects the whole 4-number row down to 2 numbers with its own matrices, and works there.", 44, 374, { fill: "#d5e0fa", size: 10.4, max: 890 });
+    T(svg, "What each head looks for was fixed here by fitting W_Q and W_K to a target. In a real model nobody assigns the jobs: they emerge in training.", 44, 392, { fill: C.muted, size: 10.2, max: 890 });
+    T(svg, "Several heads give several different readings of the same sequence.", 44, 409, { fill: C.dim, size: 9.6 });
+  } else {
+    T(svg, "2017 paper, base model: 512 numbers per token, 8 heads, 6 blocks  ·  big model: 1,024 numbers, 16 heads", 44, 355, { fill: C.purple, size: 11.8, bold: true, max: 890 });
+    T(svg, "Each head projects the 512 numbers down to 64 (512 ÷ 8), so eight heads cost about the same as one full-width head.", 44, 374, { fill: "#d5e0fa", size: 10.4, max: 890 });
+    T(svg, "The paper's appendix shows trained heads that picked up jobs by themselves: one follows a long-distance link from the verb “making” (Fig. 3),", 44, 392, { fill: C.muted, size: 10.2, max: 890 });
+    T(svg, "others resolve what “its” refers to (Fig. 4), and others follow the structure of the sentence (Fig. 5).", 44, 408, { fill: C.muted, size: 10.2, max: 890 });
+  }
+}
+
+/* ====================================================================
+   7 · REST OF THE BLOCK: LayerNorm, feed-forward, residual, ×N, final LayerNorm
+   ==================================================================== */
+function drawBlock(svg) {
+  const st = S.ffnStage, r = S.row, k = (S.t * 0.5) % 1, off = "#3a5085";
+  const lit = (a, col) => (st === a ? col : off);
+  T(svg, `The second half of the block, for the row “${TOK[r]}”  ·  ${["1. Start from X + attention", "2. LayerNorm", "3. Expand and ReLU", "4. Compress", "5. Add back", "6. Repeat, then final LayerNorm"][st]}`, 490, 19, { size: 13, bold: true, anchor: "middle" });
+
+  drawVec(svg, 26, 62, M.X[r], "X row (from step 4)", lit(0, XC), false);
+  T(svg, "+", 220, 85, { fill: st === 0 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
+  drawVec(svg, 238, 62, M.att[r], "attention result", lit(0, WOC), false);
+  T(svg, "=", 432, 85, { fill: st === 0 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
+  drawVec(svg, 450, 62, M.H1[r], "row after attention", st <= 1 || st === 4 ? C.green : off, false);
+  L(svg, 626, 79, 718, 79, st === 1 ? C.rose : C.line, st === 1 ? 3 : 1.5);
+  T(svg, "LayerNorm", 672, 72, { fill: st === 1 ? C.rose : C.dim, size: 9.6, bold: true, anchor: "middle" });
+  if (st === 1) Dot(svg, lerp(626, 718, k), 79, 5, C.rose);
+  if (st === 0) emptyVec(svg, 718, 62, "normalised row", off); else drawVec(svg, 718, 62, M.L2[r], "normalised row", st === 1 ? C.rose : off, false);
+
+  Path(svg, "M 806 96 L 806 110 L 490 110 L 490 122", st >= 2 ? VC : C.line, st >= 2 ? 2.4 : 1.4);
+  R(svg, 26, 122, 928, 198, { rx: 14, fill: "#0e162c", stroke: st >= 2 && st <= 3 ? VC + "aa" : "#253560", sw: 1.6 });
+  T(svg, "Feed-forward:  max(0, row × W₁) × W₂   ·   max(0, …) is the ReLU: anything below 0 becomes 0   ·   toy 4 ➔ 8 ➔ 4, paper 512 ➔ 2048 ➔ 512", 490, 141, { fill: VC, size: 11.6, bold: true, anchor: "middle" });
+  const zeroY = 228;
+  L(svg, 55, zeroY, 925, zeroY, st === 2 ? C.rose : "#33477a", st === 2 ? 2 : 1.3, st === 2 ? "6 3" : undefined);
+  const sweepX = 55 + k * 870;
+  if (st === 2) L(svg, sweepX, 162, sweepX, 300, "rgba(251,113,133,0.7)", 2.2);
+  const active = [];
+  M.pre[r].forEach((raw, i) => {
+    const bx = 95 + i * 112, neg = raw < 0, passed = st > 2 || (st === 2 && sweepX >= bx);
+    T(svg, `neuron ${i + 1}`, bx, 160, { fill: C.muted, size: 9.8, anchor: "middle" });
+    if (st < 2) { R(svg, bx - 17, zeroY - 26, 34, 52, { rx: 4, stroke: "#2a3b69", dash: "3 3" }); return; }
+    if (neg) {
+      const full = Math.min(44, Math.abs(raw) * 16);
+      R(svg, bx - 17, zeroY, 34, full, { rx: 4, stroke: C.rose + "66", dash: "3 2" });
+      R(svg, bx - 17, zeroY, 34, passed ? 2 : full, { rx: 4, fill: C.rose });
+      T(svg, passed ? "cut to 0" : fmt(raw), bx, zeroY + full + 13, { fill: C.rose, size: 9.4, bold: true, anchor: "middle" });
+    } else {
+      const h = Math.min(50, raw * 16);
+      R(svg, bx - 17, zeroY - h, 34, h, { rx: 4, fill: VC });
+      T(svg, fmt(raw), bx, zeroY - h - 5, { size: 10, bold: true, anchor: "middle" });
+      if (raw > 0.01) active.push(bx);
+    }
+  });
+  T(svg, "W₁ and W₂ are fixed made-up numbers here; in a real model they are learned and the neurons have no tidy names.", 490, 312, { fill: C.dim, size: 9.2, anchor: "middle" });
+
+  // bottom row: compress, add back, repeat, final LayerNorm
+  if (st === 3 && active.length) {
+    const bus = 296, all = active.concat(114);
+    L(svg, Math.min(...all), bus, Math.max(...all), bus, VC, 2);
+    L(svg, 114, bus, 114, 356, VC, 2);
+    active.forEach(bx => { L(svg, bx, zeroY + 3, bx, bus, VC, 1.6); const p = along([[bx, zeroY + 3], [bx, bus], [114, bus], [114, 356]], k); Dot(svg, p[0], p[1], 4, VC); });
+  }
+  if (st >= 3) drawVec(svg, 26, 356, M.ff[r], "", st === 3 ? VC : off, false); else emptyVec(svg, 26, 356, "", off);
+  T(svg, "feed-forward output (× W₂)", 114, 406, { fill: st === 3 ? VC : C.dim, size: 9.8, bold: true, anchor: "middle" });
+  T(svg, "+", 220, 379, { fill: st === 4 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
+  drawVec(svg, 238, 356, M.H1[r], "", st === 4 ? C.green : off, false);
+  T(svg, "row after attention (residual)", 326, 406, { fill: st === 4 ? C.green : C.dim, size: 9.8, bold: true, anchor: "middle" });
+  T(svg, "=", 432, 379, { fill: st === 4 ? C.amber : C.dim, size: 18, bold: true, anchor: "middle" });
+  if (st >= 4) drawVec(svg, 450, 356, M.H2[r], "", st === 4 ? C.amber : off, false); else emptyVec(svg, 450, 356, "", off);
+  T(svg, "row leaving this block", 538, 406, { fill: st === 4 ? C.amber : C.dim, size: 9.8, bold: true, anchor: "middle" });
+  L(svg, 626, 373, 718, 373, st === 5 ? C.rose : C.line, st === 5 ? 3 : 1.5);
+  T(svg, "× N blocks", 672, 364, { fill: st === 5 ? C.rose : C.dim, size: 9.6, bold: true, anchor: "middle" });
+  T(svg, "(toy: 1 · paper: 6)", 672, 388, { fill: C.dim, size: 8.8, anchor: "middle" });
+  if (st === 5) Dot(svg, lerp(626, 718, k), 373, 5, C.rose);
+  if (st >= 5) drawVec(svg, 718, 356, M.Hf[r], "", C.rose, false); else emptyVec(svg, 718, 356, "", off);
+  T(svg, `final LayerNorm ➔ ${STEP("lmhead").toLowerCase()}`, 806, 406, { fill: st === 5 ? C.rose : C.dim, size: 9.8, bold: true, anchor: "middle" });
+}
+
+/* ====================================================================
+   8 · LM HEAD + SOFTMAX
+   ==================================================================== */
+function drawLMHead(svg) {
+  const scan = Math.floor((S.t * 1.4) % 11), HEADC = "#dc2626";
+  T(svg, "Last row of the table × LM head = one score per vocabulary entry; softmax turns the scores into odds", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  drawVec(svg, 22, 150, M.Hf[3], "final vector for “about”", C.rose, false);
+  T(svg, "the last token's row, after the", 110, 204, { fill: C.dim, size: 9.6, anchor: "middle" });
+  T(svg, "final LayerNorm (4 numbers)", 110, 218, { fill: C.dim, size: 9.6, anchor: "middle" });
+  T(svg, "×", 218, 172, { fill: C.text, size: 15, bold: true, anchor: "middle" });
+  grid(svg, 240, 56, WLM, { cw: 36, ch: 24, col: HEADC, on: true, hi: scan, label: "LM head (weights)", sub: "one row per vocabulary entry", fs: 9 });
+  T(svg, "token", 404, 48, { fill: C.muted, size: 9.6 });
+  T(svg, "score", 560, 48, { fill: C.muted, size: 9.6, anchor: "middle" });
+  T(svg, "➔ softmax ➔ odds", 716, 48, { fill: C.green, size: 9.6, bold: true, anchor: "middle" });
+  VOCAB.forEach(([tok], i) => {
+    const y = 56 + i * 24, on = i === scan;
+    if (on) R(svg, 396, y, 556, 23, { rx: 5, fill: "rgba(251,191,36,0.10)", stroke: C.amber });
+    T(svg, tok, 404, y + 16, { fill: i === 10 ? C.muted : "#e2e8f0", size: 10.8, bold: i === 0 });
+    T(svg, fmt(M.logits[i]), 560, y + 16, { fill: SC, size: 10.6, bold: true, anchor: "middle" });
+    R(svg, 610, y + 6, 250, 12, { rx: 4, fill: "#182342" });
+    R(svg, 610, y + 6, Math.min(250, Math.max(2, 250 * M.probs[i] / 0.52)), 12, { rx: 4, fill: i === 10 ? "#475a8f" : (i === 0 ? C.green : C.blue) });
+    T(svg, M.probs[i].toFixed(4), 868, y + 16, { size: 10.4, bold: true });
+  });
+  T(svg, "A real LM head has one row for each of", 110, 262, { fill: C.muted, size: 9.8, anchor: "middle" });
+  T(svg, "~100,000 tokens. Here: the top 10,", 110, 276, { fill: C.muted, size: 9.8, anchor: "middle" });
+  T(svg, "plus one row for all the rest.", 110, 290, { fill: C.muted, size: 9.8, anchor: "middle" });
+
+  R(svg, 22, 332, 934, 86, { rx: 12, fill: "#111b36", stroke: "#2a3b69" });
+  T(svg, "Softmax at every position: each row of the table gets its own next-token guess", 40, 352, { size: 11, bold: true });
+  TOK.forEach((w, i) => {
+    const x = 40 + i * 146, last = i === 3;
+    R(svg, x, 362, 62, 26, { rx: 6, fill: "#16233f", stroke: last ? C.amber : "#3a518f" }); T(svg, w, x + 31, 379, { size: 10.6, anchor: "middle" });
+    T(svg, "➔", x + 74, 380, { fill: C.dim, size: 11, anchor: "middle" });
+    T(svg, last ? "to  31.7%" : "its guess", x + 86, 380, { fill: last ? C.green : C.dim, size: 10.4, bold: last });
+  });
+  T(svg, "When writing, only the last row's guess is used. In training, all of them are graded at once.", 40, 408, { fill: C.muted, size: 10 });
+  T(svg, "Note: this LM head was fitted so the toy's last row gives", 650, 372, { fill: C.dim, size: 9.4, max: 296 });
+  T(svg, "a real model's odds. The arithmetic is real; the", 650, 386, { fill: C.dim, size: 9.4, max: 296 });
+  T(svg, "weights are not trained, so other rows' guesses are not shown.", 650, 400, { fill: C.dim, size: 9.4, max: 296 });
+}
+
+/* ====================================================================
+   9 · WHY IT WON: Table 1 and Table 2
+   ==================================================================== */
+function drawWhy(svg) {
+  const s = Math.floor((S.t * 1.1) % 7);
+  R(svg, 24, 14, 470, 404, { rx: 14, fill: "#0e162c", stroke: "#253560" });
+  T(svg, "Paper Table 1 · the two columns that matter most", 259, 36, { size: 12, bold: true, anchor: "middle" });
+  T(svg, "Recurrent network: each token waits for the one before", 44, 64, { fill: C.rose, size: 11, bold: true });
+  T(svg, "Self-attention: all four tokens in one pass", 44, 142, { fill: C.teal, size: 11, bold: true });
+  TOK.forEach((w, i) => {
+    const x = 44 + i * 108, lit = i <= s;
+    if (i < 3) L(svg, x + 88, 90, x + 108, 90, i < s ? C.rose : "#243259", 2.5);
+    R(svg, x, 74, 88, 32, { rx: 7, fill: lit ? "rgba(251,113,133,0.18)" : "#111a33", stroke: lit ? C.rose : "#25345c" });
+    T(svg, w, x + 44, 94, { size: 11, anchor: "middle" });
+    R(svg, x, 152, 88, 32, { rx: 7, fill: s >= 0 ? "rgba(45,212,191,0.18)" : "#111a33", stroke: C.teal });
+    T(svg, w, x + 44, 172, { size: 11, anchor: "middle" });
+  });
+  T(svg, s < 3 ? `step ${s + 1} of 4…` : "done after 4 steps", 474, 122, { fill: C.rose, size: 10.4, bold: true, anchor: "end" });
+  T(svg, "done after 1 step", 474, 200, { fill: C.teal, size: 10.4, bold: true, anchor: "end" });
+
+  const ty = 222;
+  [["Layer type", 44, C.muted], ["work per layer", 220, C.muted], ["steps that must wait", 356, C.muted]].forEach(([h, x, col]) => T(svg, h, x, ty, { fill: col, size: 10, bold: true }));
+  L(svg, 44, ty + 7, 474, ty + 7, "#33477a", 1);
+  [["Self-attention", "O(n² · d)", "O(1)", C.teal], ["Recurrent", "O(n · d²)", "O(n)", C.rose]].forEach(([name, cx, seq, col], i) => {
+    const y = ty + 28 + i * 24;
+    T(svg, name, 44, y, { fill: col, size: 11.4, bold: true });
+    T(svg, cx, 220, y, { size: 11.4, bold: true });
+    T(svg, seq, 356, y, { fill: col, size: 11.4, bold: true });
+  });
+  T(svg, "n = number of tokens · d = numbers per token", 44, ty + 76, { fill: C.dim, size: 9.6 });
+  T(svg, "O(1) steps that must wait is a huge deal for training in", 44, 322, { fill: C.amber, size: 10.6, bold: true, max: 430 });
+  T(svg, "parallel on GPUs: a whole text goes through in one pass.", 44, 338, { fill: C.amber, size: 10.6, bold: true, max: 430 });
+  T(svg, "The price is the n²: every token looks at every earlier token,", 44, 362, { fill: C.rose, size: 10.6, bold: true, max: 430 });
+  T(svg, "so long contexts get expensive.", 44, 378, { fill: C.rose, size: 10.6, bold: true, max: 430 });
+  T(svg, "Table 1 also has convolution, O(k·n·d²), and maximum path length.", 44, 404, { fill: C.dim, size: 9.4, max: 430 });
+
+  R(svg, 514, 14, 442, 404, { rx: 14, fill: "#0e162c", stroke: "#253560" });
+  T(svg, "Paper Table 2 · better and cheaper", 735, 36, { size: 12, bold: true, anchor: "middle" });
+  T(svg, "the paper's task was translation (English ➔ German), scored in BLEU, higher is better", 735, 53, { fill: C.dim, size: 9.4, anchor: "middle", max: 420 });
+  [["ByteNet (CNN)", 23.75, "not reported", C.dim], ["GNMT + RL (RNN)", 24.6, "2.3×10¹⁹", C.rose], ["ConvS2S (CNN)", 25.16, "9.6×10¹⁸", C.amber], ["Transformer (base)", 27.3, "3.3×10¹⁸", C.teal], ["Transformer (big)", 28.4, "2.3×10¹⁹", C.green]
+  ].forEach(([name, bleu, flops, col], i) => {
+    const y = 86 + i * 58;
+    T(svg, name, 534, y, { size: 12, bold: i >= 3 });
+    T(svg, `training cost (FLOPs): ${flops}`, 936, y, { fill: C.muted, size: 10.2, anchor: "end" });
+    R(svg, 534, y + 10, 345, 18, { rx: 5, fill: "#182342" });
+    R(svg, 534, y + 10, ((bleu - 20) / 10) * 345, 18, { rx: 5, fill: col });
+    T(svg, bleu.toFixed(2), 888, y + 24, { fill: col, size: 12, bold: true });
+  });
+  T(svg, "bars start at 20 BLEU to make the gaps visible", 735, 378, { fill: C.dim, size: 9.6, anchor: "middle" });
+  T(svg, "“Big” meant 213M parameters — extra-extra-small by today's standards", 735, 400, { fill: C.green, size: 10.2, bold: true, anchor: "middle", max: 420 });
+}
+
+/* ====================================================================
+   10 · LOSS AND TRAINING
+   ==================================================================== */
+const noam = s => s < 1 ? 0 : Math.pow(512, -0.5) * Math.min(Math.pow(s, -0.5), s * Math.pow(4000, -1.5));
+function drawTrain(svg) {
+  const p = S.pRight, loss = -Math.log(p);
+  R(svg, 24, 14, 548, 404, { rx: 14, fill: "#0e162c", stroke: "#253560" });
+  T(svg, "Training text: “The class was about how agents work…”", 298, 36, { size: 12, bold: true, anchor: "middle" });
+  T(svg, "the model's odds", 44, 60, { fill: C.muted, size: 9.8 });
+  NEXT.slice(0, 7).forEach(([tok, pr], i) => {
+    const y = 68 + i * 21, truth = tok === "how";
+    if (truth) R(svg, 38, y, 190, 19, { rx: 5, fill: "rgba(74,222,128,0.14)", stroke: C.green });
+    T(svg, tok, 46, y + 14, { fill: truth ? C.green : "#e2e8f0", size: 10.6, bold: truth });
+    T(svg, pr.toFixed(4), 150, y + 14, { fill: truth ? C.green : C.muted, size: 10.4, bold: truth });
+    if (truth) T(svg, "◀ truth", 196, y + 14, { fill: C.green, size: 9, bold: true });
+  });
+  T(svg, "“how” really came next, but only got 1.24%.", 44, 232, { fill: "#d5e0fa", size: 10.2 });
+
+  const gx = 268, gy = 62, gw = 280, gh = 150, X = v => gx + v * gw, Y = v => gy + gh - Math.min(5.3, v) / 5.3 * gh;
+  L(svg, gx, gy + gh, gx + gw, gy + gh, "#33477a", 1.2); L(svg, gx, gy, gx, gy + gh, "#33477a", 1.2);
+  let d = "";
+  for (let v = 0.005; v <= 1.0001; v += 0.005) d += (d ? "L" : "M") + ` ${X(v).toFixed(1)} ${Y(-Math.log(v)).toFixed(1)}`;
+  Path(svg, d, C.rose, 2.4);
+  T(svg, "loss", gx - 6, gy + 8, { fill: C.rose, size: 9.6, bold: true, anchor: "end" });
+  T(svg, "odds given to the right token ➔", gx + gw, gy + gh + 15, { fill: C.muted, size: 9.6, anchor: "end" });
+  T(svg, "0%", gx, gy + gh + 15, { fill: C.dim, size: 9 }); T(svg, "100%", gx + gw - 60, gy + gh + 28, { fill: C.dim, size: 9, op: 0 });
+  Dot(svg, X(p), Y(loss), 6, C.amber);
+  T(svg, `Loss = −ln(${p.toFixed(4)}) = ${loss.toFixed(2)}`, 408, 58, { fill: C.amber, size: 12.5, bold: true, anchor: "middle" });
+
+  T(svg, "Low odds on the truth ➔ big loss. 100% ➔ loss 0. Training nudges every weight to push the loss down.", 44, 258, { fill: "#d5e0fa", size: 10.2, max: 508 });
+  T(svg, "This is “cross-entropy”: 1 for the token in the data, 0 for every other, times −log of its odds.", 44, 276, { fill: C.muted, size: 10, max: 508 });
+  T(svg, "(Using log base 10 instead gives 1.907; with the natural log, used here, it is 4.39.)", 44, 293, { fill: C.dim, size: 9.4, max: 508 });
+  T(svg, "One pass grades every position at once:", 44, 322, { size: 10.8, bold: true });
+  const seq = TOK.concat(["how"]), hl = Math.floor((S.t * 1.2) % 4);
+  TOK.forEach((w, i) => {
+    const x = 44 + i * 130, on = i === hl;
+    R(svg, x, 332, 120, 30, { rx: 7, fill: on ? "rgba(251,191,36,0.14)" : "#111b36", stroke: on ? C.amber : "#2a3b69" });
+    T(svg, `${w} ➔ ${seq[i + 1]}`, x + 60, 351, { fill: i === 3 ? C.green : C.text, size: 10.6, bold: i === 3, anchor: "middle" });
+  });
+  T(svg, "The mask is what makes this fair: each position is asked for the next token without being able to see it.", 44, 384, { fill: C.muted, size: 10, max: 508 });
+  T(svg, "The weights start random, so the very first odds are nonsense.", 44, 402, { fill: C.muted, size: 10, max: 508 });
+
+  R(svg, 590, 14, 366, 404, { rx: 14, fill: "#0e162c", stroke: C.purple + "77" });
+  T(svg, "What the 2017 paper added (§5)", 773, 36, { fill: C.purple, size: 12, bold: true, anchor: "middle" });
+  T(svg, "beyond the basic recipe on the left", 773, 52, { fill: C.dim, size: 9.6, anchor: "middle" });
+  [["Label smoothing, ε = 0.1", "Aim a little below 100% on the truth. The paper says", "it hurts perplexity but improves BLEU."],
+   ["Adam optimiser", "β₁ = 0.9, β₂ = 0.98.", ""],
+   ["Dropout 0.1", "Randomly zero some numbers while training.", ""],
+   ["Warm-up learning rate", "Climb gently for 4,000 steps, then ease off as 1/√step.", ""]
+  ].forEach(([h, a, b], i) => {
+    const y = [78, 136, 180, 224][i];
+    T(svg, h, 608, y, { size: 10.8, bold: true });
+    T(svg, a, 608, y + 15, { fill: C.muted, size: 9.8, max: 330 });
+    if (b) T(svg, b, 608, y + 29, { fill: C.muted, size: 9.8, max: 330 });
+  });
+  const lx = 612, ly = 262, lw = 322, lh = 100, maxLR = noam(4000);
+  const LX = s => lx + (s / 40000) * lw, LY = s => ly + lh - (noam(s) / maxLR) * (lh - 8);
+  L(svg, lx, ly + lh, lx + lw, ly + lh, "#33477a", 1.2);
+  let dd = "";
+  for (let s = 0; s <= 40000; s += 250) dd += (s ? "L" : "M") + ` ${LX(s).toFixed(1)} ${LY(s).toFixed(1)}`;
+  Path(svg, dd, C.teal, 2.2);
+  L(svg, LX(4000), ly, LX(4000), ly + lh, C.amber, 1.2, "4 3");
+  T(svg, "peak at step 4,000", LX(4000) + 6, ly + 12, { fill: C.amber, size: 9.6 });
+  const cur = Math.floor((S.t * 4500) % 40000);
+  Dot(svg, LX(cur), LY(cur), 5, C.amber);
+  T(svg, `step ${cur.toLocaleString("en-US")} · learning rate ${noam(cur).toFixed(5)}`, 773, 384, { fill: C.teal, size: 10.2, bold: true, anchor: "middle" });
+  T(svg, "Big model: 3.5 days on 8 GPUs.", 773, 404, { fill: C.dim, size: 9.6, anchor: "middle" });
+}
+
+/* ====================================================================
+   11 · PREFILL, DECODE, KV CACHE
+   ==================================================================== */
+function drawGenerate(svg) {
+  const mode = S.genMode;
+  const toks = mode === 2 ? ["Actually", "The", "class", "was", "about"] : TOK.concat(GEN);
+  const X = i => 96 + i * 132;
+  T(svg, ["Prefill: the whole prompt goes through the stack in one pass", "Decode: one new token per step — only its own row is computed", "Put one word at the front and the whole cache is invalid"][mode], 490, 19, { size: 13, bold: true, anchor: "middle" });
+  [["new: computed this step", C.amber], ["stored in the KV cache: reused", C.teal], ["stale: must be redone", C.rose], ["predicted next", C.green]].forEach(([lab, col], i) => {
+    const lx = 150 + i * 190; R(svg, lx, 33, 12, 12, { rx: 3, fill: col }); T(svg, lab, lx + 17, 43, { fill: C.muted, size: 9.6 });
+  });
+  const f = Math.floor((S.t * 0.5) % 4);                 // decode frame
+  const sweep = Math.floor((S.t * 1.6) % 12);
+  const pulse = 0.65 + 0.35 * Math.sin(S.t * 6);
+  let stored = 0, newIdx = -1;
+  toks.forEach((tk, i) => {
+    const x = X(i);
+    let st = "none";
+    if (mode === 0) st = i < 4 ? "new" : (i === 4 ? "pred" : "none");
+    else if (mode === 1) { const nw = 3 + f; st = f === 0 ? (i < 4 ? "kept" : i === 4 ? "pred" : "none") : (i < nw ? "kept" : i === nw ? "new" : i === nw + 1 ? "pred" : "none"); if (st === "new") newIdx = i; }
+    else st = i <= sweep ? "stale" : "kept";
+    const col = { new: C.amber, kept: C.teal, stale: C.rose, pred: C.green, none: "#22305a" }[st];
+    R(svg, x - 55, 60, 110, 32, { rx: 8, fill: st === "none" ? "#0d1530" : col + "22", stroke: col, sw: st === "new" ? 2.4 : 1.4, dash: st === "none" || st === "pred" ? "4 3" : undefined });
+    T(svg, st === "none" ? "" : tk, x, 81, { fill: st === "pred" ? C.green : C.text, size: 11.5, bold: st === "new", anchor: "middle" });
+    if (mode !== 2) T(svg, i < 4 ? "prompt" : "generated", x, 54, { fill: C.dim, size: 8.6, anchor: "middle" });
+    if (st === "new" || st === "kept" || st === "stale") {
+      ["Q", "K", "V"].forEach((nm, c) => {
+        const cx = x - 50 + c * 34, isQ = c === 0, gone = isQ && st !== "new";
+        R(svg, cx, 100, 30, 20, { rx: 5, fill: gone ? "none" : col, stroke: gone ? "#2a3b69" : undefined, dash: gone ? "3 2" : undefined, op: st === "new" ? pulse : (gone ? 1 : 0.9) });
+        T(svg, st === "stale" ? (isQ ? "" : "redo") : (gone ? "" : nm + (st === "kept" ? " ✓" : "")), cx + 15, 114, { fill: "#06131a", size: st === "stale" ? 8.4 : 9.4, bold: true, anchor: "middle" });
+      });
+      if (st === "kept") stored++;
+    }
+    if (st === "pred") T(svg, "predicted next", x, 114, { fill: C.green, size: 9.4, anchor: "middle" });
+    if (mode === 2) T(svg, i === 0 ? "inserted" : `position ${i - 1} ➔ ${i}`, x, 138, { fill: i <= sweep ? C.rose : C.dim, size: 9.4, bold: i === 0, anchor: "middle" });
+  });
+  if (mode === 0) T(svg, "all four rows are computed together: Q, K and V for every prompt token, in one pass", 490, 150, { fill: C.amber, size: 10.6, bold: true, anchor: "middle" });
+  if (mode === 1) {
+    if (newIdx > 0) for (let j = 0; j < newIdx; j++) Path(svg, `M ${X(newIdx) - 35} 122 Q ${(X(newIdx) + X(j)) / 2} ${140 + (newIdx - j) * 9} ${X(j) + 1} 122`, C.amber, 1.5);
+    T(svg, f === 0 ? "the prompt's rows are already stored; its last row gave the first token, “to”" : `“${toks[newIdx]}” computes one new row: its Q looks back at ${newIdx} stored K, V rows`, 490, 206, { fill: C.amber, size: 10.6, bold: true, anchor: "middle" });
+    T(svg, "dashed Q boxes: cleared. Unimportant memory is cleared: Q, the score row and the output are thrown away each step.", 490, 224, { fill: C.muted, size: 9.8, anchor: "middle", max: 900 });
+  }
+  if (mode === 2) T(svg, "every token moved one seat to the right, so its position stamp — and every K and V computed from it — changed", 490, 166, { fill: C.muted, size: 10.6, anchor: "middle" });
+
+  R(svg, 24, 244, 460, 174, { rx: 12, fill: "#0e162c", stroke: "#2a3b69" });
+  if (mode === 0) {
+    T(svg, "Prefill", 42, 268, { fill: C.amber, size: 12.5, bold: true });
+    ["You send a prompt; all of its tokens already exist.", "So they are processed in one pass, exactly as in training.", "That is a lot of matrix multiplication on little stored data:", "prefill is limited by raw compute.", "You feel it as time to first token."].forEach((ln, i) =>
+      T(svg, ln, 42, 290 + i * 18, { fill: i >= 3 ? C.amber : "#d5e0fa", size: 10.6, bold: i >= 3, max: 424 }));
+    T(svg, "Example: pasting a whole essay and asking for edits.", 42, 402, { fill: C.dim, size: 9.6, max: 424 });
+  } else if (mode === 1) {
+    const n = 4 + f, withC = n, without = n * (n + 1) / 2;
+    T(svg, "Decode", 42, 268, { fill: C.teal, size: 12.5, bold: true });
+    T(svg, `rows computed so far (${n} tokens)`, 110, 268, { fill: C.muted, size: 10.2 });
+    T(svg, "with the KV cache", 42, 294, { fill: C.teal, size: 10.6, bold: true });
+    R(svg, 170, 283, withC * 9, 14, { rx: 4, fill: C.teal }); T(svg, `${withC}`, 176 + withC * 9, 295, { fill: C.teal, size: 11, bold: true });
+    T(svg, "without it", 42, 318, { fill: C.rose, size: 10.6, bold: true });
+    R(svg, 170, 307, without * 9, 14, { rx: 4, fill: C.rose }); T(svg, `${without}`, 176 + without * 9, 319, { fill: C.rose, size: 11, bold: true });
+    ["The cache is what grows in memory while writing.", "Each step does little arithmetic but must move the whole", "cache through memory: decode is limited by memory.", "You feel it as time per output token."].forEach((ln, i) =>
+      T(svg, ln, 42, 346 + i * 17, { fill: i >= 2 ? C.teal : "#d5e0fa", size: 10.4, bold: i >= 2, max: 424 }));
+  } else {
+    T(svg, "The cost of one word in the wrong place", 42, 268, { size: 11.6, bold: true });
+    T(svg, "still valid: 0 rows", 42, 292, { fill: C.teal, size: 11, bold: true });
+    T(svg, "must be recomputed: all of them", 190, 292, { fill: C.rose, size: 11, bold: true });
+    ["Example: “Actually” put in front of", "“The class was…”. All the position embeddings just changed.", "", "Practical rule: add to the end of a context, never the front.", "(A change in the middle is kinder: it keeps the rows before it.)"].forEach((ln, i) =>
+      T(svg, ln, 42, 316 + i * 17, { fill: i === 3 ? C.amber : i === 4 ? C.dim : "#d5e0fa", size: i === 4 ? 9.4 : 10.4, bold: i === 3, max: 424 }));
+  }
+  R(svg, 496, 244, 460, 174, { rx: 12, fill: "#0e162c", stroke: "#2a3b69" });
+  T(svg, "The same stack, used two ways", 514, 268, { fill: C.blue, size: 11.6, bold: true });
+  [["Prefill", "many tokens, one pass", "limited by compute", "time to first token"], ["Decode", "one token per pass", "limited by memory", "time per output token"]].forEach(([h, a, b, c], i) => {
+    const x = 514 + i * 220, on = (i === 0 && mode === 0) || (i === 1 && mode === 1);
+    R(svg, x, 280, 208, 86, { rx: 9, fill: on ? "rgba(96,165,250,0.12)" : "#111b36", stroke: on ? C.blue : "#2a3b69" });
+    T(svg, h, x + 104, 300, { fill: i ? C.teal : C.amber, size: 11.4, bold: true, anchor: "middle" });
+    [a, b, c].forEach((ln, j) => T(svg, ln, x + 104, 318 + j * 16, { fill: "#d5e0fa", size: 10, anchor: "middle" }));
+  });
+  T(svg, "Context length: nothing in the design sets a hard limit except position.", 514, 388, { fill: C.muted, size: 9.8, max: 424 });
+  T(svg, "A model handles only as many positions as it was trained on.", 514, 403, { fill: C.muted, size: 9.8, max: 424 });
+}
+
+/* ====================================================================
+   12 · LINEAR ATTENTION (beyond the paper)
+   ==================================================================== */
+function drawLinear(svg) {
+  const toks = TOK.concat(GEN), K = M7.A.K, V = M7.A.V, Q = M7.A.Q, STC = WOC;
+  const cur = Math.min(6, Math.floor((S.t * 0.55) % 10)), n = cur + 1;
+  const outer = (k, v) => k.map(a => v.map(b => a * b));
+  const St = [[0, 0], [0, 0]];
+  for (let j = 0; j <= cur; j++) outer(K[j], V[j]).forEach((r, a) => r.forEach((x, b) => St[a][b] += x));
+  const lin = [0, 1].map(b => Q[cur][0] * St[0][b] + Q[cur][1] * St[1][b]);
+  const full = M7.A.out[cur];
+
+  T(svg, "Same Q, K and V — but stop storing every token. Keep one small running table instead", 490, 19, { size: 13, bold: true, anchor: "middle" });
+  T(svg, "softmax(Q·Kᵀ)·V   ➔   drop the softmax   ➔   (Q·Kᵀ)·V  =  Q·(Kᵀ·V)   ➔   so multiply K and V first, and just keep adding", 490, 41, { fill: C.amber, size: 11.2, bold: true, anchor: "middle", max: 940 });
+  toks.forEach((w, i) => {
+    const x = 118 + i * 124, st = i < cur ? "done" : i === cur ? "now" : "todo";
+    R(svg, x - 52, 52, 104, 26, { rx: 6, fill: st === "now" ? "rgba(251,191,36,0.2)" : st === "done" ? "#11303a" : "#0d1530", stroke: st === "now" ? C.amber : st === "done" ? C.teal + "aa" : "#22305a", sw: st === "now" ? 2.2 : 1.2 });
+    T(svg, w, x, 69, { fill: st === "todo" ? C.dim : C.text, size: 10.6, bold: st === "now", anchor: "middle" });
+  });
+
+  R(svg, 24, 92, 452, 206, { rx: 12, fill: "#0e162c", stroke: C.blue + "88" });
+  T(svg, "Full softmax attention (the paper) — keeps every token", 250, 112, { fill: C.blue, size: 11.6, bold: true, anchor: "middle" });
+  T(svg, "K", 132, 128, { fill: KC, size: 10, bold: true, anchor: "middle" }); T(svg, "V", 222, 128, { fill: VC, size: 10, bold: true, anchor: "middle" });
+  for (let j = 0; j <= cur; j++) {
+    const y = 134 + j * 21;
+    T(svg, toks[j], 86, y + 14, { fill: j === cur ? C.amber : C.muted, size: 9.6, bold: j === cur, anchor: "end" });
+    grid(svg, 94, y + 2, [K[j]], { cw: 38, ch: 17, col: KC, on: true, fs: 8.8 });
+    grid(svg, 184, y + 2, [V[j]], { cw: 38, ch: 17, col: VC, on: true, fs: 8.8 });
+  }
+  T(svg, `${n}`, 388, 176, { fill: C.blue, size: 34, bold: true, anchor: "middle" });
+  T(svg, `row${n === 1 ? "" : "s"} stored`, 388, 194, { fill: C.blue, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "…and one more for every token", 388, 222, { fill: C.muted, size: 10.2, anchor: "middle" });
+  T(svg, "(this pile is the KV cache)", 388, 237, { fill: C.muted, size: 10.2, anchor: "middle" });
+  T(svg, `token pairs scored so far: ${n * (n + 1) / 2}`, 388, 258, { fill: C.rose, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "can look back at any", 388, 276, { fill: C.green, size: 10.2, bold: true, anchor: "middle" });
+  T(svg, "single token, exactly", 388, 290, { fill: C.green, size: 10.2, bold: true, anchor: "middle" });
+
+  R(svg, 504, 92, 452, 206, { rx: 12, fill: "#0e162c", stroke: STC + "88" });
+  T(svg, "Linear attention — keeps one 2 × 2 table, the “state” S", 730, 112, { fill: STC, size: 11.6, bold: true, anchor: "middle" });
+  T(svg, `“${toks[cur]}”`, 566, 146, { fill: C.amber, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "k", 520, 168, { fill: KC, size: 10, bold: true }); grid(svg, 532, 154, [K[cur]], { cw: 38, ch: 20, col: KC, on: true, fs: 9 });
+  T(svg, "v", 520, 198, { fill: VC, size: 10, bold: true }); grid(svg, 532, 184, [V[cur]], { cw: 38, ch: 20, col: VC, on: true, fs: 9 });
+  T(svg, "k × v ➔", 570, 228, { fill: C.muted, size: 10, anchor: "middle" });
+  grid(svg, 632, 160, outer(K[cur], V[cur]), { cw: 42, ch: 24, col: STC, on: true, label: "this token's k × v" });
+  T(svg, "+", 736, 190, { fill: C.text, size: 18, bold: true, anchor: "middle" });
+  grid(svg, 760, 152, St, { cw: 50, ch: 30, col: STC, on: true, label: `state S after ${n} token${n === 1 ? "" : "s"}`, fs: 10.6 });
+  T(svg, "4", 908, 176, { fill: STC, size: 34, bold: true, anchor: "middle" });
+  T(svg, "numbers", 908, 194, { fill: STC, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "— always", 908, 209, { fill: STC, size: 10.6, bold: true, anchor: "middle" });
+  T(svg, "each token is poured in, then thrown away", 730, 258, { fill: C.muted, size: 10.2, anchor: "middle" });
+  T(svg, "everything it has read must fit in those 4 numbers", 730, 280, { fill: C.rose, size: 10.2, bold: true, anchor: "middle" });
+
+  R(svg, 24, 306, 932, 112, { rx: 12, fill: "#111b36", stroke: "#2a3b69" });
+  T(svg, `Output for “${toks[cur]}”, both ways:`, 40, 328, { size: 11, bold: true });
+  grid(svg, 48, 362, [full], { cw: 56, ch: 26, col: C.blue, on: true, label: "full: softmax(Q·Kᵀ)·V", fs: 10.4 });
+  grid(svg, 242, 362, [lin], { cw: 56, ch: 26, col: STC, on: true, label: "linear: Q·S", fs: 10.4 });
+  T(svg, "Far bigger numbers: with no softmax it is a plain sum, and nothing keeps it in check.", 228, 410, { fill: C.dim, size: 9.4, anchor: "middle", max: 400 });
+  L(svg, 440, 316, 440, 408, "#2a3b69", 1.2);
+  T(svg, "Full attention", 456, 328, { fill: C.blue, size: 10.8, bold: true });
+  T(svg, "Linear attention", 706, 328, { fill: STC, size: 10.8, bold: true });
+  [["work grows with length²", "work grows with length"], ["every token can refer back to all earlier tokens", "new tokens meet only the compressed state"], ["➔ helps on long contexts", "➔ harder on long contexts"], ["memory (KV cache) keeps growing", "memory stays constant"]].forEach(([a, b], i) => {
+    T(svg, a, 456, 346 + i * 16, { fill: i === 2 ? C.green : "#d5e0fa", size: 10, bold: i === 2, max: 240 });
+    T(svg, b, 706, 346 + i * 16, { fill: i === 2 ? C.rose : "#d5e0fa", size: 10, bold: i === 2, max: 240 });
+  });
+  T(svg, "The long-context claim comes from published benchmarks, not simulated here.", 698, 411, { fill: C.dim, size: 9, anchor: "middle", max: 500 });
+}
+
+/* ====================================================================
+   THE FAMILY: how steps 3–7 make a Transformer, and what later models changed
+   ==================================================================== */
+function drawFamily(svg) {
+  T(svg, "Put steps 3–7 together and you have a Transformer. Later models kept the skeleton and swapped parts", 490, 19, { size: 13, bold: true, anchor: "middle" });
+
+  R(svg, 20, 32, 262, 386, { rx: 12, fill: "#0e162c", stroke: C.teal + "88" });
+  T(svg, "How the steps snap together", 151, 52, { fill: C.teal, size: 11.6, bold: true, anchor: "middle" });
+  const parts = [
+    [352, 34, `${STEP("embed")} · tokens ➔ table X`, C.blue, "embed"],
+    [276, 40, `${STEP("attention")}–${IDX("multihead") + 1} · attention, add back`, WOC, "attention"],
+    [224, 40, `${STEP("block")} · feed-forward, add back`, VC, "block"],
+    [140, 34, `${STEP("lmhead")} · LM head ➔ odds`, C.green, "lmhead"]
+  ];
+  R(svg, 30, 196, 242, 128, { rx: 10, stroke: C.rose + "88", sw: 1.8, dash: "6 4" });
+  T(svg, "one block — stacked N times", 151, 212, { fill: C.rose, size: 9.8, bold: true, anchor: "middle" });
+  const ph = Math.floor((S.t * 0.9) % 4);
+  parts.forEach(([y, h, label, col, target], i) => {
+    if (i > 0) L(svg, 151, parts[i - 1][0], 151, y + h, C.line, 1.6);
+    R(svg, 40, y, 222, h, { rx: 8, fill: i === ph ? col + "33" : "#111b36", stroke: i === ph ? col : col + "99", sw: i === ph ? 2.2 : 1.3 }).style.cursor = "pointer";
+    T(svg, label, 151, y + h / 2 + 4, { size: 10.4, bold: true, anchor: "middle", max: 206 });
+    hot.push({ x: 40, y, w: 222, h, mod: IDX(target) });
+  });
+  T(svg, "That stack is the Transformer.", 151, 84, { size: 10.8, bold: true, anchor: "middle" });
+  T(svg, "Every model in the table is this", 151, 102, { fill: C.muted, size: 9.8, anchor: "middle" });
+  T(svg, "stack with some parts swapped.", 151, 116, { fill: C.muted, size: 9.8, anchor: "middle" });
+  T(svg, "amber in the table = differs from 2017", 151, 406, { fill: C.amber, size: 9.4, anchor: "middle" });
+
+  R(svg, 294, 32, 666, 386, { rx: 12, fill: "#0e162c", stroke: "#2a3b69" });
+  const cx = [306, 428, 520, 600, 690, 800];
+  ["Model", "Which half", "Position", "Normalising", "Feed-forward", "Attention"].forEach((h, i) => T(svg, h, cx[i], 51, { fill: C.muted, size: 9.8, bold: true }));
+  L(svg, 306, 57, 948, 57, "#33477a", 1);
+  const base = ["encoder + decoder", "sine waves", "after each add", "ReLU", "8 heads, full"];
+  const rows = [
+    ["2017 paper (base)", "6 + 6 blocks · 512 wide", base],
+    ["BERT base · 2018", "12 blocks · 768 wide", ["encoder only", "learned table", "after each add", "GELU", "12 heads, no mask"]],
+    ["GPT-2 ➔ GPT-3 · 2019–20", "GPT-3: 96 blocks · 12,288 wide", ["decoder only", "learned table", "before", "GELU", "96 heads, full"]],
+    ["T5 base · 2019", "12 + 12 blocks · 768 wide", ["encoder + decoder", "relative offsets", "before", "ReLU", "12 heads, full"]],
+    ["Mistral 7B · 2023", "32 blocks · 4,096 wide", ["decoder only", "rotary (RoPE)", "RMSNorm, before", "SwiGLU", "K/V shared in groups;"]],
+    ["Llama 3 70B · 2024", "80 blocks · 8,192 wide", ["decoder only", "rotary (RoPE)", "RMSNorm, before", "SwiGLU", "64 heads share 8"]],
+    ["DeepSeek-V3 · 2024", "671B weights, 37B used per token", ["decoder only", "rotary (RoPE)", "RMSNorm, before", "mixture of experts", "“latent” attention:"]]
+  ];
+  const extra = { 4: "looks back 4,096 tokens", 5: "K/V sets (smaller cache)", 6: "compressed K/V cache" };
+  const hl = Math.floor((S.t * 0.6) % rows.length);
+  rows.forEach(([name, size, cells], r) => {
+    const y = 64 + r * 42;
+    if (r === hl) R(svg, 300, y, 654, 38, { rx: 6, fill: "rgba(96,165,250,0.08)", stroke: "#3a518f" });
+    T(svg, name, cx[0], y + 16, { fill: r === 0 ? C.teal : C.text, size: 10.2, bold: true, max: 116 });
+    T(svg, size, cx[0], y + 30, { fill: C.dim, size: 8.6, max: 116 });
+    cells.forEach((c, i) => {
+      const same = r === 0 || c === base[i];
+      T(svg, c, cx[i + 1], y + (i === 4 && extra[r] ? 16 : 22), { fill: r === 0 ? C.teal : (same ? C.muted : C.amber), size: 9.6, bold: !same, max: (cx[i + 2] || 950) - cx[i + 1] - 6 });
+      if (i === 4 && extra[r]) T(svg, extra[r], cx[i + 1], y + 30, { fill: C.amber, size: 9.2, bold: true, max: 148 });
+    });
+  });
+  L(svg, 306, 362, 948, 362, "#33477a", 1);
+  T(svg, "Never changed: blocks of attention + feed-forward with residual connections, stacked. Changed: which half is kept,", 306, 378, { fill: "#d5e0fa", size: 9.8, max: 640 });
+  T(svg, "how position is marked, where normalising sits, and ways to make attention and its cache cheaper.", 306, 392, { fill: "#d5e0fa", size: 9.8, max: 640 });
+  T(svg, "GPT-4 and later, Claude and Gemini are also Transformers, but their makers have not published these details.", 306, 409, { fill: C.dim, size: 9.4, max: 640 });
+}
+
+const DRAW = { job: drawJob, sample: drawSample, map: drawMap, embed: drawEmbed, attention: drawAttention, multihead: drawMultiHead, block: drawBlock, lmhead: drawLMHead, family: drawFamily, why: drawWhy, train: drawTrain, generate: drawGenerate, linear: drawLinear };
+
+/* ---------------- chrome ---------------- */
+const $ = id => document.getElementById(id);
+function btn(label, on, fn) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "ctrl sm" + (on ? " on" : "");
+  b.textContent = label; b.addEventListener("click", fn);
+  return b;
+}
+function slider(labelText, min, max, step, value, say, onInput) {
+  const lab = document.createElement("label"), out = document.createElement("strong"), rng = document.createElement("input");
+  out.className = "mono"; out.textContent = say(value);
+  rng.type = "range"; rng.min = min; rng.max = max; rng.step = step; rng.value = value;
+  rng.setAttribute("aria-label", labelText);
+  rng.addEventListener("input", () => { const v = Number(rng.value); onInput(v); out.textContent = say(v); });
+  lab.append(labelText, rng, out);
+  return lab;
+}
+function renderTabs() {
+  const bar = $("tab-bar"); bar.textContent = "";
+  MODULES.forEach((m, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tab";
+    const ph = document.createElement("b"); ph.textContent = m.phase;
+    b.append(ph, document.createTextNode(`${i + 1}. ${m.short}`));
+    b.addEventListener("click", () => setMod(i));
+    bar.appendChild(b);
+  });
+}
+function renderHeader() {
+  const m = MODULES[S.mod], id = m.id;
+  $("kicker").textContent = m.kicker;
+  $("mtitle").textContent = m.title;
+  $("step-count").textContent = `Step ${S.mod + 1} of ${MODULES.length}`;
+  document.querySelectorAll(".tab").forEach((b, i) => { b.classList.toggle("active", i === S.mod); b.classList.toggle("done", i < S.mod); });
+  const evo = id === "job" && S.jobView === "evo";
+  $("why-txt").textContent = evo ? EVO_WHY : id === "attention" ? BUILD_WHY[S.buildStep] : id === "block" ? FFN_WHY[S.ffnStage] : id === "generate" ? GEN_WHY[S.genMode] : m.why;
+  $("gpt-txt").textContent = evo ? EVO_PAPER : m.paper;
+  if (evo) { $("kicker").textContent = "Paper §1, §2, Table 1"; $("mtitle").textContent = "From counting words to attention: what each design fixed"; }
+
+  const sb = $("subbar"); sb.textContent = "";
+  const again = () => renderHeader();
+  const rowButtons = () => { sb.append("Follow:"); TOK.forEach((w, i) => sb.append(btn(w, i === S.row, () => { S.row = i; again(); }))); };
+  if (id === "job") {
+    sb.append(btn("The job", S.jobView === "job", () => { S.jobView = "job"; again(); }), btn("How we got here: RNN ➔ CNN ➔ Transformer", S.jobView === "evo", () => { S.jobView = "evo"; again(); }));
+  } else if (id === "sample") {
+    [["greedy", "Greedy"], ["topk", "Top-k"], ["topp", "Top-p"], ["all", "Sample all"]].forEach(([k, name]) => sb.append(btn(name, S.pick === k, () => { S.pick = k; again(); })));
+    sb.append(slider("Temperature:", 0.2, 2, 0.1, S.temp, v => v.toFixed(1), v => { S.temp = v; }));
+  } else if (id === "attention") {
+    rowButtons(); sb.append(" Stage:");
+    BUILD_CAP.forEach((_, i) => sb.append(btn(String(i + 1), i === S.buildStep, () => { S.buildAuto = false; S.buildStep = i; again(); })));
+    sb.append(btn(S.buildAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.buildAuto = !S.buildAuto; clockA = 0; again(); }));
+  } else if (id === "multihead") {
+    rowButtons(); sb.append(" Size:");
+    ["This toy", "2017 paper"].forEach((s, i) => sb.append(btn(s, i === S.tier, () => { S.tier = i; again(); })));
+  } else if (id === "block") {
+    rowButtons(); sb.append(" Stage:");
+    FFN_WHY.forEach((_, i) => sb.append(btn(String(i + 1), i === S.ffnStage, () => { S.ffnAuto = false; S.ffnStage = i; again(); })));
+    sb.append(btn(S.ffnAuto ? "Auto ▶ on" : "Auto ▶ off", false, () => { S.ffnAuto = !S.ffnAuto; clockF = 0; again(); }));
+  } else if (id === "train") {
+    sb.append(slider("Odds given to “how”:", 0.005, 0.99, 0.005, S.pRight, v => `${(v * 100).toFixed(1)}%`, v => { S.pRight = v; }));
+    sb.append(btn("Reset to 1.24%", false, () => { S.pRight = 0.0124; again(); }));
+  } else if (id === "generate") {
+    ["Prefill", "Decode", "Insert at the front"].forEach((s, i) => sb.append(btn(s, i === S.genMode, () => { S.genMode = i; again(); })));
+  } else {
+    const sp = document.createElement("span"); sp.className = "mono";
+    sp.textContent = "“The class was about ___”";
+    sb.append(sp);
+  }
+}
+function setMod(m) { const n = MODULES.length; S.mod = ((m % n) + n) % n; clockA = 0; clockF = 0; renderHeader(); }
+function toggleAnim() { S.anim = !S.anim; $("btn-anim").textContent = S.anim ? "⏸ Pause" : "▶ Play"; last = performance.now(); }
+
+function draw() {
+  const svg = $("svg");
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  hot = [];
+  DRAW[curId()](svg);
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (S.anim) {
+    S.t += dt;
+    if (curId() === "attention" && S.buildAuto) { clockA += dt; if (clockA >= 3.4) { clockA = 0; S.buildStep = (S.buildStep + 1) % BUILD_CAP.length; renderHeader(); } }
+    if (curId() === "block" && S.ffnAuto) { clockF += dt; if (clockF >= 3.2) { clockF = 0; S.ffnStage = (S.ffnStage + 1) % FFN_WHY.length; renderHeader(); } }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+$("btn-prev").addEventListener("click", () => setMod(S.mod - 1));
+$("btn-next").addEventListener("click", () => setMod(S.mod + 1));
+$("btn-anim").addEventListener("click", toggleAnim);
+// The canvas is redrawn every frame, so clicks are resolved by position rather than per-element handlers.
+$("svg").addEventListener("pointerdown", e => {
+  const svg = $("svg"), r = svg.getBoundingClientRect();
+  const x = (e.clientX - r.left) * 980 / r.width, y = (e.clientY - r.top) * 430 / r.height;
+  const hit = hot.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+  if (hit) setMod(hit.mod);
+});
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.key === "ArrowRight") { e.preventDefault(); setMod(S.mod + 1); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); setMod(S.mod - 1); }
+  else if (e.key === " " || e.code === "Space") { e.preventDefault(); if (tag === "BUTTON") e.target.blur(); toggleAnim(); }
+});
+
+renderTabs();
+renderHeader();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
