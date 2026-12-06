@@ -3,7 +3,18 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Transformer Master Studio v7</title>
+<title>Transformer Master Studio: Attention Is All You Need, step by step</title>
+<meta name="description" content="Step through a live toy transformer: embeddings, attention, multi-head, feed-forward and the LM head, predicting the next token one stage at a time." />
+<meta name="theme-color" content="#070c18" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://jenishgosalia.github.io/transformer-master-studio/" />
+<meta property="og:title" content="Transformer Master Studio: Attention Is All You Need, step by step" />
+<meta property="og:description" content="Step through a live toy transformer: embeddings, attention, multi-head, feed-forward and the LM head, predicting the next token one stage at a time." />
+<meta property="og:image" content="https://jenishgosalia.github.io/transformer-master-studio/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="627" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Ccircle cx='8' cy='23' r='3' fill='%23fbbf24'/%3E%3Ccircle cx='16' cy='9' r='3' fill='%232dd4bf'/%3E%3Ccircle cx='24' cy='23' r='3' fill='%2360a5fa'/%3E%3Cpath d='M8 23L16 9L24 23' stroke='%2394a3c8' stroke-width='1.6' fill='none'/%3E%3C/svg%3E" />
 <style>
   :root {
     --bg: #070c18; --panel: #0f172a; --panel2: #16203a; --border: #25345c;
@@ -38,11 +49,17 @@
   button:focus-visible, .tab:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
   .tabs { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; margin-bottom: 8px; }
-  @media (max-width: 980px) { .tabs { grid-template-columns: repeat(4, 1fr); } }
-  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
+  @media (max-width: 980px) {
+    .tabs { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 2px; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex: 0 0 auto; min-width: 104px; padding: 6px 8px; scroll-snap-align: center; font-size: 0.72rem; }
+    .tab b { font-size: 0.64rem; }
+  }
+  .tab { background: var(--panel); border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 5px 2px; font: inherit; font-size: 0.61rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; cursor: pointer; text-align: center; transition: 0.15s; }
   .tab:hover { border-color: #4661a8; color: var(--text); }
   .tab.active { background: linear-gradient(135deg, rgba(45,212,191,0.22), rgba(96,165,250,0.18)); border-color: var(--teal); color: var(--text); }
   .tab.done { border-color: #2c5e63; }
+  .tab.done b::after { content: " ✓"; }
   .tab b { display: block; font-size: 0.6rem; letter-spacing: 0.06em; color: var(--teal); }
 
   .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
@@ -55,7 +72,14 @@
   .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--teal); }
 
   .viz { background: #080d1b; border: 1px solid #1d2b4f; border-radius: 10px; padding: 6px; overflow-x: auto; }
-  svg { width: 100%; height: auto; display: block; min-width: 760px; user-select: none; }
+  .viz-wrap { position: relative; }
+  svg { width: 100%; height: auto; display: block; user-select: none; }
+  @media (max-width: 700px) { svg { min-width: 760px; } }
+  @media (pointer: coarse) and (max-width: 950px) { svg { min-width: 1060px; } }
+  .viz-fade { display: none; position: absolute; top: 1px; bottom: 1px; right: 1px; width: 44px; border-radius: 0 10px 10px 0; pointer-events: none; background: linear-gradient(90deg, rgba(8,13,27,0), rgba(8,13,27,0.95)); align-items: center; justify-content: flex-end; padding-right: 6px; color: var(--amber); font-weight: 800; font-size: 1.1rem; }
+  .viz-wrap.more .viz-fade { display: flex; }
+  .swipe-hint { display: none; margin: 0 0 6px; font-size: 0.76rem; color: var(--amber); }
+  .viz-wrap.pannable + .swipe-hint, .swipe-hint.show { display: block; }
   svg text { pointer-events: none; }
 
   .inspector { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; margin-top: 8px; }
@@ -65,6 +89,24 @@
   .gpt-box { background: rgba(192,132,252,0.08); border: 1px solid rgba(192,132,252,0.3); }
   .ins-lbl { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-right: 6px; }
 
+  .nav2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  .nav2 .count { font-size: 0.78rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .nav2 button.ctrl { padding: 8px 14px; font-size: 0.85rem; }
+  .nav2 #btn-next2 { background: #0f766e; border-color: var(--teal); }
+  button.ctrl:disabled { opacity: 0.35; cursor: default; }
+  .keys { }
+  @media (pointer: coarse) {
+    button.ctrl, .tab { min-height: 44px; }
+    button.ctrl.sm { min-height: 40px; min-width: 40px; padding: 8px 12px; }
+    .sub-ctrls { gap: 8px; }
+    .sub-ctrls input[type=range] { height: 32px; width: min(60vw, 220px); }
+    .keys { display: none; }
+  }
+  @media (max-width: 700px) {
+    .why-box { min-height: 9.5em; }
+    .brand h1 { font-size: 1.05rem; }
+    .top { margin-bottom: 6px; }
+  }
   .foot { margin-top: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-size: 0.74rem; color: #7f90b8; padding: 0 2px; }
   .foot b { color: var(--muted); }
   .credit { margin-top: 8px; font-size: 0.72rem; color: #7f90b8; text-align: center; }
@@ -80,31 +122,41 @@
       <span>A live toy model predicting the next token after <b>"The class was about ___"</b></span>
     </div>
     <div class="top-right">
-      <button class="ctrl" id="btn-prev" type="button" title="Previous step (Left Arrow)" aria-label="Previous step">←</button>
-      <button class="ctrl primary" id="btn-anim" type="button" title="Pause / play (Space)">⏸ Pause</button>
-      <button class="ctrl" id="btn-next" type="button" title="Next step (Right Arrow)" aria-label="Next step">→</button>
+      <button class="ctrl" id="btn-prev" type="button" title="Previous step (Left Arrow)" aria-label="Previous step">← Back</button>
+      <button class="ctrl primary" id="btn-anim" type="button" title="Pause / play the animation (Space)" aria-label="Pause animation">⏸ Pause</button>
+      <button class="ctrl" id="btn-next" type="button" title="Next step (Right Arrow)">Next →</button>
     </div>
   </div>
 
-  <div class="tabs" id="tab-bar"></div>
+  <nav class="tabs" id="tab-bar" aria-label="The 13 steps"></nav>
 
   <div class="card">
     <div class="stage-bar">
-      <div><span class="stage-kicker" id="kicker"></span><span class="stage-title" id="mtitle"></span></div>
+      <div aria-live="polite"><span class="stage-kicker" id="kicker"></span><span class="stage-title" id="mtitle"></span></div>
       <div class="sub-ctrls" id="subbar"></div>
     </div>
 
-    <div class="viz">
-      <svg id="svg" viewBox="0 0 980 430" role="img" aria-label="Animated diagram of the current Transformer step"></svg>
+    <div class="viz-wrap" id="viz-wrap">
+      <div class="viz" id="viz">
+        <svg id="svg" viewBox="0 0 980 430" role="img" aria-label="Animated diagram of the current Transformer step" aria-describedby="why-txt"></svg>
+      </div>
+      <div class="viz-fade" aria-hidden="true">›</div>
     </div>
+    <div class="swipe-hint" id="swipe-hint">↔ Swipe the diagram sideways to see all of it. It fits best on a laptop.</div>
 
     <div class="inspector">
       <div class="ins-box why-box"><span class="ins-lbl" style="color:var(--teal)">💡 Why this exists:</span><span id="why-txt"></span></div>
       <div class="ins-box gpt-box"><span class="ins-lbl" style="color:var(--purple)">📄 In the 2017 paper:</span><span id="gpt-txt"></span></div>
     </div>
 
+    <div class="nav2">
+      <button class="ctrl" id="btn-prev2" type="button">← Back</button>
+      <span class="count" id="step-count"></span>
+      <button class="ctrl" id="btn-next2" type="button">Next →</button>
+    </div>
+
     <div class="foot">
-      <div><span id="step-count"></span> · Keys: <b>← / →</b> step · <b>Space</b> pause/play</div>
+      <div class="keys">Keys: <b>← / →</b> step · <b>Space</b> pause/play</div>
       <div>Toy size: every token is 4 numbers; 2 heads; 1 block. <span class="mono">Coloured blocks = learned weights · numbers = what they produce</span></div>
     </div>
   </div>
@@ -114,13 +166,13 @@
 <script>
 "use strict";
 const NS = "http://www.w3.org/2000/svg";
-const C = { text: "#eef3ff", muted: "#94a3c8", dim: "#64748b", teal: "#2dd4bf", amber: "#fbbf24", rose: "#fb7185", blue: "#60a5fa", purple: "#c084fc", green: "#4ade80", line: "#283966" };
+const C = { text: "#eef3ff", muted: "#94a3c8", dim: "#8391b0", teal: "#2dd4bf", amber: "#fbbf24", rose: "#fb7185", blue: "#60a5fa", purple: "#c084fc", green: "#4ade80", line: "#283966" };
 // the lecture's colour roles
 const QC = "#ffb000", KC = "#ef4444", VC = "#38a8ff", SC = "#fb923c", OC = "#c08457", WOC = "#ff4fa3", XC = "#cbd5f5";
 
 /* ---------------- state ---------------- */
 const S = {
-  mod: 0, anim: true, t: 0,
+  mod: 0, anim: !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), t: 0,
   jobView: "job",                   // step 1: the job vs how the designs evolved
   pick: "greedy", temp: 1,          // sample
   row: 3,                           // attention / multi-head: which token's row to follow
@@ -245,9 +297,9 @@ const MODULES = [
     why: "Every design on the next view (n-grams, RNN, CNN, Transformer) exists to compute this one list: the odds of each possible next token. They differ in how much of the earlier text they can use; attention is the method that lets every token use all of it. Open “How we got here” to compare them.",
     paper: "This is the paper everything here comes from. Its claim: these odds can be computed with attention alone, with no recurrence and no convolution, and train faster and score better (abstract, §1). Its model writes one token at a time, each conditioned on those before (§3)." },
   { id: "map", phase: "MAP", short: "The Stack", kicker: "Paper Fig. 1 · decoder-only", title: "The whole model, bottom to top — click a block to zoom in",
-    why: "This is the paper's figure cut down to the half that modern language models keep: a decoder-only stack. Every block here is one of the next steps.",
+    why: "This is the paper's figure cut down to the half that modern language models keep: a decoder-only stack. Every block here is one of the next steps, so the names on it (LayerNorm, attention, feed-forward, LM head) are each explained in steps 3 to 7.",
     paper: "Figure 1 has two stacks. An encoder reads the source sentence; the decoder shown here writes the translation and has one extra sub-layer, cross-attention, to look at the encoder's output (§3.1, §3.2.3)." },
-  { id: "embed", phase: "INPUT", short: "Embed + Position", kicker: "Paper §3.4, §3.5", title: "Tokens become rows of numbers, stamped with their position",
+  { id: "embed", phase: "INPUT", short: "Embed + Pos", kicker: "Paper §3.4, §3.5", title: "Tokens become rows of numbers, stamped with their position",
     why: "Nothing later in the stack knows word order by itself. The mask leaks a little ordering, but too little for a model to use, so each row is stamped with where it sits before anything else happens.",
     paper: "§3.5 uses fixed sine and cosine waves of different lengths, sin(pos / 10000^(2i/d)). §3.4 also multiplies the embedding by √d_model first; simpler descriptions just add a position embedding." },
   { id: "attention", phase: "ATTENTION", short: "Attention", kicker: "Paper §3.2.1", title: "The attention layer, built one stage at a time",
@@ -272,7 +324,7 @@ const MODULES = [
   { id: "train", phase: "TRAIN", short: "Loss", kicker: "Loss · paper §5", title: "How it learns: lower the loss on the token that really came next",
     why: "The weights start random, so the first odds are nonsense. The loss is large when the true next token got low odds; training nudges every weight to shrink it, at every position of every text at once.",
     paper: "§5 adds further details: label smoothing of 0.1 (aim slightly below 100%), a warm-up learning rate for 4,000 steps, the Adam optimiser, and dropout of 0.1." },
-  { id: "generate", phase: "GENERATE", short: "Prefill + Decode", kicker: "Inference", title: "Running it: prompt in one pass, then one token at a time",
+  { id: "generate", phase: "GENERATE", short: "Decoding", kicker: "Inference", title: "Running it: prompt in one pass, then one token at a time",
     why: "", paper: "§3 says the decoder feeds each token it writes back in as input. Storing Keys and Values between steps (the KV cache) is a later engineering shortcut: same maths and same output, far less repeated work." },
   { id: "linear", phase: "BEYOND", short: "Linear Attn", kicker: "Not in the paper", title: "Linear attention: trade the growing cache for one small table",
     why: "Full attention's work grows with the square of the text length and its cache grows with every token. Drop the softmax and K and V can be multiplied first, into a running summary whose size never changes.",
@@ -462,8 +514,8 @@ function drawJob(svg) {
   T(svg, k ? `= ${prod.toExponential(2)}` : "", 518, 222, { fill: C.amber, size: 15, bold: true });
   T(svg, "These numbers get vanishingly small, so in practice the", 518, 250, { fill: C.muted, size: 10.2, max: 404 });
   T(svg, `logs are added instead:  sum of ln P = ${k ? logs.toFixed(2) : "0"}`, 518, 266, { fill: C.muted, size: 10.2, max: 404 });
-  T(svg, "A “token” is a chunk of text, often a word or part of one.", 518, 294, { fill: C.dim, size: 9.8, max: 404 });
-  T(svg, "The vocabulary is a fixed list of them (about 128,000 in one current model).", 518, 309, { fill: C.dim, size: 9.8, max: 404 });
+  T(svg, "A “token” is a chunk of text, often a word or part of one.", 518, 294, { fill: C.muted, size: 9.8, max: 404 });
+  T(svg, "The vocabulary is a fixed list of them (about 128,000 in one current model).", 518, 309, { fill: C.muted, size: 9.8, max: 404 });
 
   [["How a word is picked from the odds", `${STEP("sample")}: greedy, top-k, top-p, temperature`, C.purple, IDX("sample")],
    ["How the odds are made", `${STEP("embed")}–${IDX("lmhead") + 1}: turn the text so far into one list of odds`, C.teal, IDX("embed")],
@@ -503,7 +555,7 @@ function drawSample(svg) {
     R(svg, 30, y, 560, 21, { rx: 5, fill: hit ? "rgba(251,191,36,0.14)" : "#0e162c", stroke: hit ? C.amber : "#1c2848", sw: hit ? 2 : 1 });
     T(svg, tok, 42, y + 15, { fill: cut ? C.dim : (other ? C.muted : "#e2e8f0"), size: 10.8, bold: i === 0 && !cut });
     R(svg, 168, y + 5, 300, 11, { rx: 4, fill: "#182342" });
-    if (!cut) R(svg, 168, y + 5, Math.max(2, 300 * probs[i] / mx), 11, { rx: 4, fill: other ? "#475a8f" : (i === 0 ? C.green : C.blue) });
+    if (!cut) R(svg, 168, y + 5, Math.max(2, 300 * probs[i] / mx), 11, { rx: 4, fill: other ? "#6478b0" : (i === 0 ? C.green : C.blue) });
     T(svg, cut ? "cut" : pct(probs[i]), 476, y + 15, { fill: cut ? C.rose : C.text, size: 10.4, bold: true });
     if (hit) T(svg, "drawn", 548, y + 15, { fill: C.amber, size: 9.6, bold: true, anchor: "middle" });
   });
@@ -858,7 +910,7 @@ function drawLMHead(svg) {
     T(svg, tok, 404, y + 16, { fill: i === 10 ? C.muted : "#e2e8f0", size: 10.8, bold: i === 0 });
     T(svg, fmt(M.logits[i]), 560, y + 16, { fill: SC, size: 10.6, bold: true, anchor: "middle" });
     R(svg, 610, y + 6, 250, 12, { rx: 4, fill: "#182342" });
-    R(svg, 610, y + 6, Math.min(250, Math.max(2, 250 * M.probs[i] / 0.52)), 12, { rx: 4, fill: i === 10 ? "#475a8f" : (i === 0 ? C.green : C.blue) });
+    R(svg, 610, y + 6, Math.min(250, Math.max(2, 250 * M.probs[i] / 0.52)), 12, { rx: 4, fill: i === 10 ? "#6478b0" : (i === 0 ? C.green : C.blue) });
     T(svg, M.probs[i].toFixed(4), 868, y + 16, { size: 10.4, bold: true });
   });
   T(svg, "A real LM head has one row for each of", 110, 262, { fill: C.muted, size: 9.8, anchor: "middle" });
@@ -1213,7 +1265,7 @@ const DRAW = { job: drawJob, sample: drawSample, map: drawMap, embed: drawEmbed,
 const $ = id => document.getElementById(id);
 function btn(label, on, fn) {
   const b = document.createElement("button");
-  b.type = "button"; b.className = "ctrl sm" + (on ? " on" : "");
+  b.type = "button"; b.className = "ctrl sm" + (on ? " on" : ""); b.setAttribute("aria-pressed", on ? "true" : "false");
   b.textContent = label; b.addEventListener("click", fn);
   return b;
 }
@@ -1241,18 +1293,31 @@ function renderHeader() {
   const m = MODULES[S.mod], id = m.id;
   $("kicker").textContent = m.kicker;
   $("mtitle").textContent = m.title;
-  $("step-count").textContent = `Step ${S.mod + 1} of ${MODULES.length}`;
-  document.querySelectorAll(".tab").forEach((b, i) => { b.classList.toggle("active", i === S.mod); b.classList.toggle("done", i < S.mod); });
+  const N = MODULES.length, lastStep = S.mod === N - 1;
+  $("step-count").textContent = `Step ${S.mod + 1} of ${N}`;
+  $("svg").setAttribute("aria-label", `Diagram for step ${S.mod + 1}: ${m.title}`);
+  const nextLbl = lastStep ? "↺ Start over" : `Next: ${MODULES[S.mod + 1].short} →`;
+  $("btn-next2").textContent = nextLbl; $("btn-next").textContent = lastStep ? "↺ Start over" : "Next →";
+  $("btn-next").setAttribute("aria-label", nextLbl);
+  $("btn-prev").disabled = $("btn-prev2").disabled = S.mod === 0;
+  const bar = $("tab-bar");
+  document.querySelectorAll(".tab").forEach((b, i) => {
+    b.classList.toggle("active", i === S.mod); b.classList.toggle("done", i < S.mod);
+    if (i === S.mod) { b.setAttribute("aria-current", "step"); if (bar.scrollWidth > bar.clientWidth + 2) bar.scrollLeft = b.offsetLeft - bar.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2; }
+    else b.removeAttribute("aria-current");
+  });
   const evo = id === "job" && S.jobView === "evo";
   $("why-txt").textContent = evo ? EVO_WHY : id === "attention" ? BUILD_WHY[S.buildStep] : id === "block" ? FFN_WHY[S.ffnStage] : id === "generate" ? GEN_WHY[S.genMode] : m.why;
   $("gpt-txt").textContent = evo ? EVO_PAPER : m.paper;
   if (evo) { $("kicker").textContent = "Paper §1, §2, Table 1"; $("mtitle").textContent = "From counting words to attention: what each design fixed"; }
 
-  const sb = $("subbar"); sb.textContent = "";
+  const sb = $("subbar");
+  const focusIdx = sb.contains(document.activeElement) ? Array.from(sb.querySelectorAll("button,input")).indexOf(document.activeElement) : -1;
+  sb.textContent = "";
   const again = () => renderHeader();
   const rowButtons = () => { sb.append("Follow:"); TOK.forEach((w, i) => sb.append(btn(w, i === S.row, () => { S.row = i; again(); }))); };
   if (id === "job") {
-    sb.append(btn("The job", S.jobView === "job", () => { S.jobView = "job"; again(); }), btn("How we got here: RNN ➔ CNN ➔ Transformer", S.jobView === "evo", () => { S.jobView = "evo"; again(); }));
+    sb.append(btn("The job", S.jobView === "job", () => { S.jobView = "job"; again(); }), btn("How we got here", S.jobView === "evo", () => { S.jobView = "evo"; again(); }));
   } else if (id === "sample") {
     [["greedy", "Greedy"], ["topk", "Top-k"], ["topp", "Top-p"], ["all", "Sample all"]].forEach(([k, name]) => sb.append(btn(name, S.pick === k, () => { S.pick = k; again(); })));
     sb.append(slider("Temperature:", 0.2, 2, 0.1, S.temp, v => v.toFixed(1), v => { S.temp = v; }));
@@ -1277,9 +1342,22 @@ function renderHeader() {
     sp.textContent = "“The class was about ___”";
     sb.append(sp);
   }
+  if (focusIdx >= 0) { const f = sb.querySelectorAll("button,input")[focusIdx]; if (f) f.focus(); }
 }
-function setMod(m) { const n = MODULES.length; S.mod = ((m % n) + n) % n; clockA = 0; clockF = 0; renderHeader(); }
-function toggleAnim() { S.anim = !S.anim; $("btn-anim").textContent = S.anim ? "⏸ Pause" : "▶ Play"; last = performance.now(); }
+function setMod(m, fromBottom) {
+  const n = MODULES.length; S.mod = Math.max(0, Math.min(n - 1, m)); clockA = 0; clockF = 0;
+  $("viz").scrollLeft = 0; renderHeader(); updateViz();
+  if (fromBottom) { const top = document.querySelector(".card").getBoundingClientRect().top; if (top < 0) window.scrollBy(0, top - 6); }
+}
+function nextMod(fromBottom) { setMod(S.mod === MODULES.length - 1 ? 0 : S.mod + 1, fromBottom); }
+function animLabel() { const b = $("btn-anim"); b.textContent = S.anim ? "⏸ Pause" : "▶ Play"; b.setAttribute("aria-label", S.anim ? "Pause animation" : "Play animation"); }
+function toggleAnim() { S.anim = !S.anim; animLabel(); last = performance.now(); }
+// phone: the diagram is wider than the screen, so show that it pans
+function updateViz() {
+  const v = $("viz"), w = $("viz-wrap"), pan = v.scrollWidth > v.clientWidth + 4;
+  w.classList.toggle("pannable", pan);
+  w.classList.toggle("more", pan && v.scrollLeft + v.clientWidth < v.scrollWidth - 8);
+}
 
 function draw() {
   const svg = $("svg");
@@ -1293,34 +1371,43 @@ function loop(now) {
   last = now;
   if (S.anim) {
     S.t += dt;
-    if (curId() === "attention" && S.buildAuto) { clockA += dt; if (clockA >= 3.4) { clockA = 0; S.buildStep = (S.buildStep + 1) % BUILD_CAP.length; renderHeader(); } }
-    if (curId() === "block" && S.ffnAuto) { clockF += dt; if (clockF >= 3.2) { clockF = 0; S.ffnStage = (S.ffnStage + 1) % FFN_WHY.length; renderHeader(); } }
+    if (curId() === "attention" && S.buildAuto) { clockA += dt; if (clockA >= 7) { clockA = 0; S.buildStep = (S.buildStep + 1) % BUILD_CAP.length; renderHeader(); } }
+    if (curId() === "block" && S.ffnAuto) { clockF += dt; if (clockF >= 7) { clockF = 0; S.ffnStage = (S.ffnStage + 1) % FFN_WHY.length; renderHeader(); } }
   }
   draw();
   requestAnimationFrame(loop);
 }
 
 $("btn-prev").addEventListener("click", () => setMod(S.mod - 1));
-$("btn-next").addEventListener("click", () => setMod(S.mod + 1));
+$("btn-next").addEventListener("click", () => nextMod(false));
+$("btn-prev2").addEventListener("click", () => setMod(S.mod - 1, true));
+$("btn-next2").addEventListener("click", () => nextMod(true));
+$("viz").addEventListener("scroll", updateViz, { passive: true });
+window.addEventListener("resize", updateViz);
 $("btn-anim").addEventListener("click", toggleAnim);
 // The canvas is redrawn every frame, so clicks are resolved by position rather than per-element handlers.
-$("svg").addEventListener("pointerdown", e => {
-  const svg = $("svg"), r = svg.getBoundingClientRect();
+// "click" (not pointerdown) so that a swipe that scrolls the page or pans the diagram never changes step.
+const hitAt = e => {
+  const r = $("svg").getBoundingClientRect();
   const x = (e.clientX - r.left) * 980 / r.width, y = (e.clientY - r.top) * 430 / r.height;
-  const hit = hot.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-  if (hit) setMod(hit.mod);
-});
+  return hot.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
+};
+$("svg").addEventListener("click", e => { const hit = hitAt(e); if (hit) setMod(hit.mod); });
+$("svg").addEventListener("pointermove", e => { $("svg").style.cursor = hitAt(e) ? "pointer" : ""; });
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if ((e.key === " " || e.code === "Space") && tag === "BUTTON") return;   // let Space press the focused button
   if (e.key === "ArrowRight") { e.preventDefault(); setMod(S.mod + 1); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); setMod(S.mod - 1); }
-  else if (e.key === " " || e.code === "Space") { e.preventDefault(); if (tag === "BUTTON") e.target.blur(); toggleAnim(); }
+  else if (e.key === " " || e.code === "Space") { e.preventDefault(); toggleAnim(); }
 });
 
 renderTabs();
 renderHeader();
+animLabel();
+updateViz();
 requestAnimationFrame(loop);
 </script>
 </body>
